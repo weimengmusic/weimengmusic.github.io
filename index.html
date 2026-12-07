@@ -162,7 +162,247 @@
   }
 }
 
+/* ==========================================
+崴孟星球入口橫幅｜粉絲友好可愛插圖版
+========================================== */
+.wm-planet-hero {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1480px;
+  margin: 34px auto 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
 
+.wm-planet-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+  border-radius: 28px;
+  text-decoration: none;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 184, 214, 0.45), transparent 46%),
+    radial-gradient(circle at 90% 85%, rgba(255, 222, 173, 0.48), transparent 48%),
+    linear-gradient(135deg, #fff7fa 0%, #fff2f7 52%, #fffaf2 100%);
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 16px 36px rgba(196, 104, 145, 0.14),
+    0 4px 14px rgba(255, 165, 200, 0.22);
+
+  transition:
+    transform 0.32s ease,
+    box-shadow 0.32s ease,
+    border-color 0.32s ease;
+}
+
+.wm-planet-card:hover {
+  transform: translateY(-5px);
+  border-color: #ffe4f0;
+  box-shadow:
+    0 22px 44px rgba(196, 104, 145, 0.22),
+    0 0 24px rgba(255, 145, 195, 0.32);
+}
+
+/* 柔和光暈 */
+.wm-blush {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(26px);
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+.wm-blush-left {
+  width: 190px;
+  height: 190px;
+  left: -45px;
+  top: -50px;
+  background: rgba(255, 154, 198, 0.35);
+}
+
+.wm-blush-right {
+  width: 200px;
+  height: 200px;
+  right: -45px;
+  bottom: -55px;
+  background: rgba(255, 210, 156, 0.38);
+}
+
+/* 左側插圖區 */
+.wm-planet-visual {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wm-planet-aura {
+  position: absolute;
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 20px rgba(240, 140, 185, 0.18);
+}
+
+.wm-cute-svg {
+  position: relative;
+  z-index: 2;
+  animation: wmCuteBob 3.4s ease-in-out infinite;
+  transition: transform 0.32s ease;
+}
+
+.wm-planet-card:hover .wm-cute-svg {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+@keyframes wmCuteBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 右側文字與按鈕 */
+.wm-planet-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  text-align: left;
+}
+
+.wm-planet-eyebrow {
+  display: inline-block;
+  padding: 3px 12px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #c23b74;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 145, 192, 0.4);
+}
+
+.wm-planet-heading {
+  margin: 0 0 6px;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  line-height: 1.25;
+  color: #632245;
+}
+
+.wm-planet-sub {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #874e6c;
+}
+
+.wm-planet-cta-row {
+  display: flex;
+  align-items: center;
+}
+
+.wm-planet-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #ff7eb3 0%, #ef4b8d 100%);
+  box-shadow: 0 8px 18px rgba(239, 75, 141, 0.28);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.wm-planet-card:hover .wm-planet-cta {
+  transform: translateX(3px);
+  box-shadow: 0 10px 22px rgba(239, 75, 141, 0.36);
+}
+
+.wm-planet-arrow {
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+
+.wm-planet-card:hover .wm-planet-arrow {
+  transform: translateX(4px);
+}
+
+/* 與下方影片卡片銜接 */
+.wm-planet-hero + .wm-video {
+  margin-top: 18px;
+}
+
+/* 手機版 RWD */
+@media (max-width: 767px) {
+  .wm-planet-hero {
+    margin-top: 24px;
+    padding: 0 8px;
+  }
+
+  .wm-planet-card {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+    padding: 24px 18px;
+    border-radius: 22px;
+  }
+
+  .wm-planet-visual {
+    width: 96px;
+    height: 96px;
+  }
+
+  .wm-planet-aura {
+    width: 88px;
+    height: 88px;
+  }
+
+  .wm-cute-svg {
+    width: 92px;
+    height: 92px;
+  }
+
+  .wm-planet-body {
+    text-align: center;
+  }
+
+  .wm-planet-heading {
+    font-size: 24px;
+  }
+
+  .wm-planet-sub {
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+
+  .wm-planet-cta-row {
+    justify-content: center;
+  }
+
+  .wm-planet-cta {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 20px;
+  }
+
+  .wm-planet-hero + .wm-video {
+    margin-top: 14px;
+  }
+}
 </style>
 
 <!-- index.ejs -->
@@ -292,17 +532,92 @@ RWD 手機版
   }
 }
 </style>
+<!-- 🍓 崴孟星球入口橫幅（可愛插圖版） -->
+<section class="wm-planet-hero" aria-label="前往崴孟星球">
+  <a href="/planet.html" class="wm-planet-card">
+    <!-- 柔和光暈 -->
+    <span class="wm-blush wm-blush-left" aria-hidden="true"></span>
+    <span class="wm-blush wm-blush-right" aria-hidden="true"></span>
 
-  <!-- MP4 原生播放器：自動播放、循環播放、保留控制按鈕 -->
-  <div class="wm-video">
-    <video
-      src="https://r2.uploads.tw/2026/10/Tw5YnzarFW.mp4"
-      preload="metadata"
-      loop
-      playsinline
-      controls
-    ></video>
-  </div>
+    <!-- 左側手繪風可愛小星球 SVG -->
+    <div class="wm-planet-visual" aria-hidden="true">
+      <div class="wm-planet-aura"></div>
+      <svg class="wm-cute-svg" viewBox="0 0 120 120" width="104" height="104" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 背後小光環 -->
+        <ellipse cx="60" cy="64" rx="48" ry="15" transform="rotate(-14 60 64)" stroke="#FF9EC6" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.75"/>
+
+        <!-- 可愛小耳朵 -->
+        <path d="M33 34 C27 18, 41 16, 46 29 Z" fill="#FFB3D1" stroke="#6E294E" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M35 32 C32 23, 39 22, 42 29 Z" fill="#FF7EB3"/>
+
+        <path d="M87 34 C93 18, 79 16, 74 29 Z" fill="#FFB3D1" stroke="#6E294E" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M85 32 C88 23, 81 22, 78 29 Z" fill="#FF7EB3"/>
+
+        <!-- 星球本體 -->
+        <circle cx="60" cy="62" r="32" fill="url(#wmPlanetGrad)" stroke="#6E294E" stroke-width="2.8"/>
+
+        <!-- 柔和奶油條紋 -->
+        <path d="M32 52 Q60 44 88 52" stroke="#FFF8FB" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+        <path d="M34 74 Q60 82 86 74" stroke="#FF85B8" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+
+        <!-- 可愛小眼睛與微笑 -->
+        <circle cx="48" cy="61" r="3.6" fill="#5A2040"/>
+        <circle cx="46.8" cy="59.6" r="1.3" fill="#FFFFFF"/>
+
+        <circle cx="72" cy="61" r="3.6" fill="#5A2040"/>
+        <circle cx="70.8" cy="59.6" r="1.3" fill="#FFFFFF"/>
+
+        <path d="M55.5 66.5 Q60 71 64.5 66.5" stroke="#5A2040" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+        <!-- 粉嫩腮紅 -->
+        <ellipse cx="40.5" cy="66" rx="5.5" ry="3.2" fill="#FF6FA8" opacity="0.65"/>
+        <ellipse cx="79.5" cy="66" rx="5.5" ry="3.2" fill="#FF6FA8" opacity="0.65"/>
+
+        <!-- 頭頂高光 -->
+        <ellipse cx="47" cy="39" rx="7" ry="3.5" transform="rotate(-24 47 39)" fill="#FFFFFF" opacity="0.75"/>
+
+        <!-- 右上角小愛心 -->
+        <path d="M95 23 C95 19.5, 100 19.5, 100 23 C100 19.5, 105 19.5, 105 23 C105 27, 100 30, 100 32 C100 30, 95 27, 95 23 Z" fill="#FF5C9D"/>
+
+        <defs>
+          <linearGradient id="wmPlanetGrad" x1="32" y1="30" x2="90" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD6E8"/>
+            <stop offset="55%" stop-color="#FF9EC7"/>
+            <stop offset="100%" stop-color="#FFD8B1"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <!-- 右側文字與按鈕 -->
+    <div class="wm-planet-body">
+      <span class="wm-planet-eyebrow">✦ WEIMENG PLANET · 專屬星際入口 ✦</span>
+      <h2 class="wm-planet-heading">前往<strong> 3D </strong>崴孟星球</h2>
+      <p class="wm-planet-sub">
+推開星光大門，走進立體 <strong>3D</strong> 的崴孟夢幻小宇宙，一起享受幸福的時光～
+      </p>
+
+      <div class="wm-planet-cta-row">
+        <span class="wm-planet-cta">
+          <span>立即登陸 3D 崴孟星球</span>
+          <span class="wm-planet-arrow">→</span>
+        </span>
+      </div>
+    </div>
+  </a>
+</section>
+
+<!-- MP4 原生播放器：自動播放、循環播放、保留控制按鈕 -->
+<div class="wm-video">
+  <video
+    src="https://r2.uploads.tw/2026/10/Tw5YnzarFW.mp4"
+    preload="metadata"
+    loop
+    playsinline
+    controls
+  ></video>
+</div>
+
 
 <!-- 💌 幸福公告 -->
 
