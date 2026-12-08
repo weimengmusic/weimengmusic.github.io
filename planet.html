@@ -19,6 +19,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      touch-action: none;
       background: radial-gradient(circle at 50% 45%, #241447 0%, #110826 55%, #070312 100%);
       font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
       color: #fff;
@@ -157,8 +158,10 @@
 
     .hotspot-label {
       position: fixed;
-      z-index: 5;
-      pointer-events: none;
+      z-index: 15;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
       background: rgba(24, 15, 50, 0.78);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -175,6 +178,7 @@
       will-change: left, top, opacity;
     }
 
+    .hotspot-label:hover,
     .hotspot-label.hovered {
       transform: translate(-50%, -158%) scale(1.08);
       border-color: #fff3b0;
@@ -737,7 +741,7 @@
 
   <div class="header-ui">
     <h1>✨ 崴孟星球 Planet WeiMeng</h1>
-    <p>放大細賞建築・點擊發光地標查看星球設施（雙擊空白處回全景）</p>
+    <p>放大細賞建築・點擊發光地標或標籤查看星球設施（雙擊空白處回全景）</p>
   </div>
 
   <div class="top-tools">
@@ -816,6 +820,10 @@
   </script>
 
   <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // 防止 iOS Safari 雙指縮放整頁視窗導致視口偏移與後續手勢卡住
     document.addEventListener('gesturestart', (e) => {
       e.preventDefault();
     }, { passive: false });
@@ -825,8 +833,6 @@
         e.preventDefault();
       }
     }, { passive: false });
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     function checkIsMobile() {
       return window.matchMedia('(max-width: 640px)').matches || window.innerWidth <= 640;
@@ -1033,7 +1039,7 @@
         title: '崴孟幸福舞台',
         desc: '位於星球赤道的露天圓形漂浮廣場，中央佇立著雙人麥克風與吉他。在這裡沒有任何偏見與標籤，每個人都能自由地為自己、為愛發聲，大聲唱出屬於自己的幸福頻率。',
         ctaText: '聆聽崴孟原創音樂 🎶',
-        url: 'https://weimengmusic.com/2025/%E5%B4%B4%E5%AD%9F%E6%AD%8C%E6%92%AD%E6%94%BE%E6%B8%85%E5%96%AE/',
+        url: 'https://weimengmusic.com/2025/%E5%B4%B4%E5%AD%9F%E6%AD%8C%E6%92%AD%E6%92%AD%E6%94%AD%E6%B8%85%E5%96%AE/',
         color: 0xf7d59c,
         lat: 0,
         lon: 95
@@ -1110,12 +1116,14 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
+    renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.085;
     controls.rotateSpeed = 0.85;
+    controls.enableZoom = true;
     controls.enablePan = false;
     controls.minDistance = 5.2;
     controls.maxDistance = 22;
@@ -2760,7 +2768,7 @@
       group.add(modelGroup);
 
       const hitSphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.92, 12, 12),
+        new THREE.SphereGeometry(1.12, 12, 12),
         new THREE.MeshBasicMaterial({ visible: false })
       );
       hitSphere.position.y = 0.58;
@@ -2773,6 +2781,13 @@
       const labelEl = document.createElement('div');
       labelEl.className = 'hotspot-label';
       labelEl.textContent = data.shortName;
+      labelEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+      labelEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        focusOnLandmark(data, group);
+      });
       labelsContainer.appendChild(labelEl);
 
       const btn = document.createElement('button');
@@ -3321,7 +3336,6 @@
       controls.autoRotate = true;
       controls.autoRotateSpeed = 0.55;
 
-      // 取得目前相機相對於星球中心的方向，保留原本面向的角度（不甩回星球另一面）
       const currentDir = camera.position.clone().sub(controls.target);
       if (currentDir.lengthSq() < 0.001) {
         currentDir.copy(DEFAULT_CAM_POS);
@@ -3329,13 +3343,11 @@
         currentDir.normalize();
       }
 
-      // 若剛好在極點正上方或正下方，稍微加上一點水平分量避免旋轉軸死鎖
       if (Math.hypot(currentDir.x, currentDir.z) < 0.15) {
         currentDir.x += 0.25;
         currentDir.normalize();
       }
 
-      // 限制垂直仰角在柔和範圍內，維持水平方向不變，只把距離拉遠回全景視距
       currentDir.y = THREE.MathUtils.clamp(currentDir.y, -0.45, 0.55);
       currentDir.normalize();
 
@@ -3511,13 +3523,14 @@
 
     window.addEventListener('pointerup', (e) => {
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 7) return;
+      if (dist > 10) return;
       if (
         e.target.closest('.info-modal') ||
         e.target.closest('.embed-drawer') ||
         e.target.closest('.bottom-controls') ||
         e.target.closest('.top-tools') ||
-        e.target.closest('.overlay-dialog')
+        e.target.closest('.overlay-dialog') ||
+        e.target.closest('.hotspot-label')
       ) return;
 
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -3568,7 +3581,8 @@
         e.target.closest('.embed-drawer') ||
         e.target.closest('.bottom-controls') ||
         e.target.closest('.top-tools') ||
-        e.target.closest('.overlay-dialog')
+        e.target.closest('.overlay-dialog') ||
+        e.target.closest('.hotspot-label')
       ) return;
 
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -3821,8 +3835,10 @@
           labelEl.style.left = `${x}px`;
           labelEl.style.top = `${y}px`;
           labelEl.style.opacity = Math.min(1, (dot - 0.12) * 3);
+          labelEl.style.pointerEvents = 'auto';
         } else {
           labelEl.style.opacity = 0;
+          labelEl.style.pointerEvents = 'none';
         }
       }
 
