@@ -3521,6 +3521,9 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
 
+    let lastEmptyTapTime = 0;
+    let lastEmptyTapPos = { x: 0, y: 0 };
+
     window.addEventListener('pointerup', (e) => {
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (dist > 10) return;
@@ -3540,6 +3543,7 @@
 
       const meteorHits = raycaster.intersectObjects(meteorHitObjects);
       if (meteorHits.length > 0) {
+        lastEmptyTapTime = 0;
         const hitMeteor = meteorHits[0].object;
         const mPos = new THREE.Vector3();
         hitMeteor.getWorldPosition(mPos);
@@ -3552,6 +3556,7 @@
 
       const intersects = raycaster.intersectObjects(clickableObjects);
       if (intersects.length > 0) {
+        lastEmptyTapTime = 0;
         const hit = intersects[0].object;
         if (hit.userData.isFloatingDuo) {
           const duoWorldPos = new THREE.Vector3();
@@ -3572,30 +3577,21 @@
         } else if (hit.userData.landmarkData) {
           focusOnLandmark(hit.userData.landmarkData, hit.userData.parentGroup);
         }
+        return;
       }
-    });
 
-    window.addEventListener('dblclick', (e) => {
-      if (
-        e.target.closest('.info-modal') ||
-        e.target.closest('.embed-drawer') ||
-        e.target.closest('.bottom-controls') ||
-        e.target.closest('.top-tools') ||
-        e.target.closest('.overlay-dialog') ||
-        e.target.closest('.hotspot-label')
-      ) return;
+      // 空白處雙擊偵測（同時支援 iPhone 觸控與電腦滑鼠）
+      const now = performance.now();
+      const tapGap = now - lastEmptyTapTime;
+      const tapDist = Math.hypot(e.clientX - lastEmptyTapPos.x, e.clientY - lastEmptyTapPos.y);
 
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-
-      const hitLandmarkOrMeteor =
-        raycaster.intersectObjects(clickableObjects).length > 0 ||
-        raycaster.intersectObjects(meteorHitObjects).length > 0;
-
-      if (!hitLandmarkOrMeteor) {
+      if (tapGap > 0 && tapGap < 320 && tapDist < 28) {
+        lastEmptyTapTime = 0;
         returnToOverview();
         showToast('🌐 已回到崴孟星球全景巡航～');
+      } else {
+        lastEmptyTapTime = now;
+        lastEmptyTapPos = { x: e.clientX, y: e.clientY };
       }
     });
 
