@@ -796,7 +796,6 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // 防止 iOS Safari 雙指縮放整頁視窗導致視口偏移與後續手勢卡住
     document.addEventListener('gesturestart', (e) => {
       e.preventDefault();
     }, { passive: false });
@@ -1113,6 +1112,154 @@
       targetControlsTarget = null;
     });
 
+    // ==========================================
+    // 場景材質、幾何體與動態資源統一管理
+    // ==========================================
+    const managedTextures = [];
+    const trackedGeometries = new Set();
+    const trackedMaterials = new Set();
+
+    function registerTexture(tex) {
+      managedTextures.push(tex);
+      return tex;
+    }
+
+    function trackGeometry(geo) {
+      if (geo) trackedGeometries.add(geo);
+      return geo;
+    }
+
+    function trackMaterial(mat) {
+      if (mat) trackedMaterials.add(mat);
+      return mat;
+    }
+
+    function disposeObjectTree(obj) {
+      if (!obj) return;
+      obj.traverse((child) => {
+        if (child.geometry && !trackedGeometries.has(child.geometry)) {
+          child.geometry.dispose();
+        }
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => {
+              if (m && !trackedMaterials.has(m)) m.dispose();
+            });
+          } else if (!trackedMaterials.has(child.material)) {
+            child.material.dispose();
+          }
+        }
+      });
+    }
+
+    function createUprightHeartShape(scale = 1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.22 * scale);
+      s.bezierCurveTo(-0.36 * scale, -0.02 * scale, -0.38 * scale, 0.32 * scale, -0.17 * scale, 0.42 * scale);
+      s.bezierCurveTo(-0.06 * scale, 0.47 * scale, 0, 0.38 * scale, 0, 0.3 * scale);
+      s.bezierCurveTo(0, 0.38 * scale, 0.06 * scale, 0.47 * scale, 0.17 * scale, 0.42 * scale);
+      s.bezierCurveTo(0.38 * scale, 0.32 * scale, 0.36 * scale, -0.02 * scale, 0, -0.22 * scale);
+      return s;
+    }
+
+    const SCENE_RESOURCES = {
+      mats: {
+        gold: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xffe082, emissive: 0xffb703, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.65
+        })),
+        roseGold: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xffb5c5, emissive: 0xff758f, emissiveIntensity: 0.28, roughness: 0.25, metalness: 0.55
+        })),
+        marble: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xfff9fc, roughness: 0.28, metalness: 0.08
+        })),
+        softCream: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xfff1e6, roughness: 0.42
+        })),
+        glowCream: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xfff6cc })),
+        glowPink: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xff8fab })),
+        glowCyan: trackMaterial(new THREE.MeshBasicMaterial({ color: 0x80ffdb })),
+        glowPurple: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xd8bbff })),
+        crystalPink: trackMaterial(new THREE.MeshPhysicalMaterial({
+          color: 0xff9ebb, emissive: 0xff5d8f, emissiveIntensity: 0.38, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.88
+        })),
+        crystalBlue: trackMaterial(new THREE.MeshPhysicalMaterial({
+          color: 0x90e0ef, emissive: 0x48cae4, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.88
+        })),
+        crystalLavender: trackMaterial(new THREE.MeshPhysicalMaterial({
+          color: 0xd8bbff, emissive: 0x9d4edd, emissiveIntensity: 0.38, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.9
+        })),
+        beamSoft: trackMaterial(new THREE.MeshBasicMaterial({
+          color: 0xfff3b0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        })),
+        woodWarm: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.45 })),
+        strawberryRed: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xff3366, emissive: 0xd90429, emissiveIntensity: 0.32, roughness: 0.3
+        })),
+        leafGreen: trackMaterial(new THREE.MeshStandardMaterial({ color: 0x52b788, roughness: 0.4 })),
+        hair: trackMaterial(new THREE.MeshStandardMaterial({ color: 0x261e30, roughness: 0.48 })),
+        skin: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xffe4d8, roughness: 0.4 })),
+        earInner: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.45 })),
+        eye: trackMaterial(new THREE.MeshBasicMaterial({ color: 0x2a1526 })),
+        eyeSparkle: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+        cheek: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xff8fab, transparent: true, opacity: 0.78 })),
+        smile: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xd94e6f })),
+        cord: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.35 })),
+        invisibleHit: trackMaterial(new THREE.MeshBasicMaterial({ visible: false })),
+        spongeCake: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xf6c97e, roughness: 0.62, metalness: 0.02 })),
+        creamIcing: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xfffdf9, roughness: 0.36, metalness: 0.02 })),
+        berryFilling: trackMaterial(new THREE.MeshStandardMaterial({ color: 0xff3b6b, roughness: 0.35, metalness: 0.04 })),
+        bigBerry: trackMaterial(new THREE.MeshStandardMaterial({
+          color: 0xff2a55, emissive: 0xc9184a, emissiveIntensity: 0.14, roughness: 0.28, metalness: 0.04
+        })),
+        berryLeaf: trackMaterial(new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.42 })),
+        berrySeed: trackMaterial(new THREE.MeshBasicMaterial({ color: 0xffe599 }))
+      },
+      geos: {
+        octaSmall: trackGeometry(new THREE.OctahedronGeometry(0.034, 0)),
+        octaMedium: trackGeometry(new THREE.OctahedronGeometry(0.052, 0)),
+        octaCore: trackGeometry(new THREE.OctahedronGeometry(0.085, 0)),
+        octaMeteor: trackGeometry(new THREE.OctahedronGeometry(0.22, 0)),
+        octaWishCore: trackGeometry(new THREE.OctahedronGeometry(0.32, 1)),
+        sphereBulb: trackGeometry(new THREE.SphereGeometry(0.022, 8, 8)),
+        sphereSeed: trackGeometry(new THREE.SphereGeometry(0.0055, 6, 6)),
+        sphereWishAura: trackGeometry(new THREE.SphereGeometry(0.56, 16, 16)),
+        landmarkHit: trackGeometry(new THREE.SphereGeometry(1.12, 12, 12)),
+        duoHit: trackGeometry(new THREE.SphereGeometry(0.95, 12, 12)),
+        cakeHit: trackGeometry(new THREE.SphereGeometry(0.88, 12, 12)),
+        meteorHit: trackGeometry(new THREE.SphereGeometry(0.95, 8, 8)),
+        noteHead: trackGeometry(new THREE.SphereGeometry(0.022, 10, 10)),
+        noteStem: trackGeometry(new THREE.CylinderGeometry(0.004, 0.004, 0.075, 6)),
+        noteFlag: trackGeometry(new THREE.BoxGeometry(0.028, 0.014, 0.006)),
+        uprightHeartShape: trackGeometry(new THREE.ShapeGeometry(createUprightHeartShape(1.0))),
+        focusHaloOuter: trackGeometry(new THREE.RingGeometry(0.76, 0.92, 48)),
+        focusHaloInner: trackGeometry(new THREE.RingGeometry(0.56, 0.64, 48)),
+        blissInnerRing: trackGeometry(new THREE.RingGeometry(0.34, 0.38, 40)),
+        blissOuterRing: trackGeometry(new THREE.RingGeometry(0.46, 0.485, 40))
+      }
+    };
+
+    const sharedMats = SCENE_RESOURCES.mats;
+
+    function disposeSceneResources() {
+      trackedGeometries.forEach((g) => {
+        if (g) g.dispose();
+      });
+      trackedGeometries.clear();
+      trackedMaterials.forEach((m) => {
+        if (m) m.dispose();
+      });
+      trackedMaterials.clear();
+      managedTextures.forEach((t) => {
+        if (t) t.dispose();
+      });
+      managedTextures.length = 0;
+    }
+
+    window.addEventListener('pagehide', () => {
+      disposeSceneResources();
+    });
+
     const ambientLight = new THREE.AmbientLight(0xeadcff, 1.38);
     scene.add(ambientLight);
 
@@ -1275,7 +1422,7 @@
       rightBranch.rotation.z = -0.45;
 
       const topStar = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.052, 0),
+        SCENE_RESOURCES.geos.octaMedium,
         new THREE.MeshStandardMaterial({
           color: tc.glowColor,
           emissive: tc.mainColor,
@@ -1353,24 +1500,14 @@
     }
 
     const outerDuo = new THREE.Group();
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x261e30, roughness: 0.48 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe4d8, roughness: 0.4 });
-    const earInnerMat = new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.45 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x2a1526 });
-    const eyeSparkleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff8fab, transparent: true, opacity: 0.78 });
-    const smileMat = new THREE.MeshBasicMaterial({ color: 0xd94e6f });
-    const cordMat = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.35 });
-
-    function createUprightHeartShape(scale = 1) {
-      const s = new THREE.Shape();
-      s.moveTo(0, -0.22 * scale);
-      s.bezierCurveTo(-0.36 * scale, -0.02 * scale, -0.38 * scale, 0.32 * scale, -0.17 * scale, 0.42 * scale);
-      s.bezierCurveTo(-0.06 * scale, 0.47 * scale, 0, 0.38 * scale, 0, 0.3 * scale);
-      s.bezierCurveTo(0, 0.38 * scale, 0.06 * scale, 0.47 * scale, 0.17 * scale, 0.42 * scale);
-      s.bezierCurveTo(0.38 * scale, 0.32 * scale, 0.36 * scale, -0.02 * scale, 0, -0.22 * scale);
-      return s;
-    }
+    const hairMat = sharedMats.hair;
+    const skinMat = sharedMats.skin;
+    const earInnerMat = sharedMats.earInner;
+    const eyeMat = sharedMats.eye;
+    const eyeSparkleMat = sharedMats.eyeSparkle;
+    const cheekMat = sharedMats.cheek;
+    const smileMat = sharedMats.smile;
+    const cordMat = sharedMats.cord;
 
     function addHairAndEars(targetGroup, headY, radius = 0.21) {
       const dome = new THREE.Mesh(
@@ -1577,7 +1714,7 @@
     outerDuo.add(centerHeartGroup);
 
     const romanceOrbitHearts = [];
-    const tinyHeartGeo = new THREE.ShapeGeometry(createUprightHeartShape(1.0));
+    const tinyHeartGeo = SCENE_RESOURCES.geos.uprightHeartShape;
     for (let h = 0; h < 6; h++) {
       const thMat = new THREE.MeshBasicMaterial({
         color: h % 2 === 0 ? 0xff8fab : 0xffe082,
@@ -1593,8 +1730,8 @@
     }
 
     const duoHitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 12, 12),
-      new THREE.MeshBasicMaterial({ visible: false })
+      SCENE_RESOURCES.geos.duoHit,
+      sharedMats.invisibleHit
     );
     duoHitSphere.position.set(0, 0.48, 0.05);
     duoHitSphere.userData = { isFloatingDuo: true };
@@ -1602,12 +1739,6 @@
 
     outerDuo.position.set(6.4, 1.4, 2.2);
     outerOrbitGroup.add(outerDuo);
-
-    const managedTextures = [];
-    function registerTexture(tex) {
-      managedTextures.push(tex);
-      return tex;
-    }
 
     function createSmileStarTexture() {
       const c = document.createElement('canvas');
@@ -1664,52 +1795,13 @@
     const labelsContainer = document.getElementById('labels-container');
     const navButtonsContainer = document.getElementById('nav-buttons');
 
-    const sharedMats = {
-      gold: new THREE.MeshStandardMaterial({
-        color: 0xffe082, emissive: 0xffb703, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.65
-      }),
-      roseGold: new THREE.MeshStandardMaterial({
-        color: 0xffb5c5, emissive: 0xff758f, emissiveIntensity: 0.28, roughness: 0.25, metalness: 0.55
-      }),
-      marble: new THREE.MeshStandardMaterial({
-        color: 0xfff9fc, roughness: 0.28, metalness: 0.08
-      }),
-      softCream: new THREE.MeshStandardMaterial({
-        color: 0xfff1e6, roughness: 0.42
-      }),
-      glowCream: new THREE.MeshBasicMaterial({ color: 0xfff6cc }),
-      glowPink: new THREE.MeshBasicMaterial({ color: 0xff8fab }),
-      glowCyan: new THREE.MeshBasicMaterial({ color: 0x80ffdb }),
-      glowPurple: new THREE.MeshBasicMaterial({ color: 0xd8bbff }),
-      crystalPink: new THREE.MeshPhysicalMaterial({
-        color: 0xff9ebb, emissive: 0xff5d8f, emissiveIntensity: 0.38, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.88
-      }),
-      crystalBlue: new THREE.MeshPhysicalMaterial({
-        color: 0x90e0ef, emissive: 0x48cae4, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.88
-      }),
-      crystalLavender: new THREE.MeshPhysicalMaterial({
-        color: 0xd8bbff, emissive: 0x9d4edd, emissiveIntensity: 0.38, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.9
-      }),
-      beamSoft: new THREE.MeshBasicMaterial({
-        color: 0xfff3b0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-      }),
-      woodWarm: new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.45 }),
-      strawberryRed: new THREE.MeshStandardMaterial({
-        color: 0xff3366, emissive: 0xd90429, emissiveIntensity: 0.32, roughness: 0.3
-      }),
-      leafGreen: new THREE.MeshStandardMaterial({ color: 0x52b788, roughness: 0.4 }),
-      darkCocoa: new THREE.MeshStandardMaterial({
-        color: 0x3d2336, emissive: 0x7209b7, emissiveIntensity: 0.35, roughness: 0.2
-      })
-    };
-
     function createMiniNote() {
       const note = new THREE.Group();
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), sharedMats.glowCream);
+      const head = new THREE.Mesh(SCENE_RESOURCES.geos.noteHead, sharedMats.glowCream);
       head.scale.set(1.25, 0.9, 0.8);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.075, 6), sharedMats.gold);
+      const stem = new THREE.Mesh(SCENE_RESOURCES.geos.noteStem, sharedMats.gold);
       stem.position.set(0.018, 0.036, 0);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.006), sharedMats.glowPink);
+      const flag = new THREE.Mesh(SCENE_RESOURCES.geos.noteFlag, sharedMats.glowPink);
       flag.position.set(0.03, 0.064, 0);
       flag.rotation.z = -0.35;
       note.add(head, stem, flag);
@@ -1829,7 +1921,7 @@
       const collar = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.005, 6, 14), sharedMats.roseGold);
       collar.rotation.x = Math.PI / 2;
       collar.position.y = height + 0.015;
-      const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), gemMat);
+      const lantern = new THREE.Mesh(SCENE_RESOURCES.geos.octaSmall, gemMat);
       lantern.position.y = height + 0.052;
       post.add(base, pole, collar, lantern);
       return post;
@@ -1848,9 +1940,10 @@
       ];
       offsets.forEach(([ox, oy, oz], idx) => {
         const bloom = new THREE.Mesh(
-          new THREE.SphereGeometry(0.02 * scale, 8, 8),
+          SCENE_RESOURCES.geos.sphereBulb,
           idx === 1 ? sharedMats.glowCream : flowerMat
         );
+        bloom.scale.setScalar(scale * 0.9);
         bloom.position.set(ox * scale, oy * scale, oz * scale);
         patch.add(bloom);
       });
@@ -1927,7 +2020,7 @@
           const col = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.021, 0.22, 10), sharedMats.roseGold);
           col.position.set(Math.cos(ang) * 0.6, 0.25, Math.sin(ang) * 0.6);
           const cap = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.026, 0),
+            SCENE_RESOURCES.geos.octaSmall,
             i % 2 === 0 ? sharedMats.gold : sharedMats.glowCream
           );
           cap.position.set(Math.cos(ang) * 0.6, 0.375, Math.sin(ang) * 0.6);
@@ -2044,7 +2137,7 @@
         for (let d = 0; d < 4; d++) {
           const dAng = (d / 4) * Math.PI * 2 + Math.PI / 4;
           const bit = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.034, 0),
+            SCENE_RESOURCES.geos.octaSmall,
             d % 2 === 0 ? sharedMats.glowCyan : sharedMats.glowCream
           );
           bit.position.set(Math.cos(dAng) * 0.26, (d % 2 === 0 ? 0.14 : -0.14), Math.sin(dAng) * 0.26);
@@ -2153,7 +2246,7 @@
           const pz = -Math.sin(angle) * 0.54;
           const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.7, 10), sharedMats.gold);
           pillar.position.set(px, 0.52, pz);
-          const lanternCap = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), sharedMats.glowCream);
+          const lanternCap = new THREE.Mesh(SCENE_RESOURCES.geos.octaSmall, sharedMats.glowCream);
           lanternCap.position.set(px, 0.89, pz);
           root.add(pillar, lanternCap);
         }
@@ -2181,7 +2274,7 @@
           const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6), sharedMats.gold);
           cord.position.set(gx, 0.82, gz);
           const bulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.022, 8, 8),
+            SCENE_RESOURCES.geos.sphereBulb,
             g % 2 === 0 ? sharedMats.glowCream : sharedMats.glowPink
           );
           bulb.position.set(gx, 0.77, gz);
@@ -2565,7 +2658,7 @@
         musicCrystal.position.set(-0.1, 0.26, 0.06);
         musicCrystal.scale.setScalar(0.95);
 
-        const artChip = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), sharedMats.glowCyan);
+        const artChip = new THREE.Mesh(SCENE_RESOURCES.geos.octaSmall, sharedMats.glowCyan);
         artChip.position.set(0.1, 0.28, 0.05);
 
         showcase.add(
@@ -2740,9 +2833,28 @@
       const modelGroup = buildDetailedLandmark(data);
       group.add(modelGroup);
 
+      // 聚焦時微微增強的局部光暈與聚光燈
+      const focusHaloMat = new THREE.MeshBasicMaterial({
+        color: data.color || 0xffe5ec,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const focusHaloRing = new THREE.Mesh(SCENE_RESOURCES.geos.focusHaloOuter, focusHaloMat);
+      focusHaloRing.rotation.x = -Math.PI / 2;
+      focusHaloRing.position.y = 0.025;
+      group.add(focusHaloRing);
+
+      const spotlight = new THREE.PointLight(data.color || 0xffe5ec, 0.35, 5.5);
+      const outNormal = surfacePos.clone().normalize();
+      spotlight.position.copy(outNormal.multiplyScalar(1.35));
+      planetGroup.add(spotlight);
+
       const hitSphere = new THREE.Mesh(
-        new THREE.SphereGeometry(1.12, 12, 12),
-        new THREE.MeshBasicMaterial({ visible: false })
+        SCENE_RESOURCES.geos.landmarkHit,
+        sharedMats.invisibleHit
       );
       hitSphere.position.y = 0.58;
       hitSphere.userData = { landmarkData: data, parentGroup: group };
@@ -2769,7 +2881,20 @@
       btn.addEventListener('click', () => focusOnLandmark(data, group));
       navButtonsContainer.appendChild(btn);
 
-      landmarkObjects.push({ data, group, modelGroup, hitSphere, labelEl, btn, hoverScale: 1, selectBoost: 0 });
+      landmarkObjects.push({
+        data,
+        group,
+        modelGroup,
+        hitSphere,
+        labelEl,
+        btn,
+        spotlight,
+        focusHaloRing,
+        focusHaloMat,
+        focusBoost: 0,
+        hoverScale: 1,
+        selectBoost: 0
+      });
     });
 
     const orbitBtn = document.createElement('button');
@@ -2808,21 +2933,9 @@
     plateRim.position.y = 0.032;
     cakeModel.add(plate, plateRim);
 
-    const spongeCakeMat = new THREE.MeshStandardMaterial({
-      color: 0xf6c97e,
-      roughness: 0.62,
-      metalness: 0.02
-    });
-    const creamIcingMat = new THREE.MeshStandardMaterial({
-      color: 0xfffdf9,
-      roughness: 0.36,
-      metalness: 0.02
-    });
-    const berryFillingMat = new THREE.MeshStandardMaterial({
-      color: 0xff3b6b,
-      roughness: 0.35,
-      metalness: 0.04
-    });
+    const spongeCakeMat = sharedMats.spongeCake;
+    const creamIcingMat = sharedMats.creamIcing;
+    const berryFillingMat = sharedMats.berryFilling;
 
     const bottomSponge = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.345, 0.11, 32), spongeCakeMat);
     bottomSponge.position.y = 0.087;
@@ -2846,18 +2959,9 @@
       cakeModel.add(puff);
     }
 
-    const bigBerryMat = new THREE.MeshStandardMaterial({
-      color: 0xff2a55,
-      emissive: 0xc9184a,
-      emissiveIntensity: 0.14,
-      roughness: 0.28,
-      metalness: 0.04
-    });
-    const berryLeafMat = new THREE.MeshStandardMaterial({
-      color: 0x40916c,
-      roughness: 0.42
-    });
-    const berrySeedMat = new THREE.MeshBasicMaterial({ color: 0xffe599 });
+    const bigBerryMat = sharedMats.bigBerry;
+    const berryLeafMat = sharedMats.berryLeaf;
+    const berrySeedMat = sharedMats.berrySeed;
 
     function createPlumpStrawberry(scale = 1) {
       const berryGroup = new THREE.Group();
@@ -2894,13 +2998,14 @@
       }
       berryGroup.add(crownGroup);
 
-      const seedGeo = new THREE.SphereGeometry(0.0055 * scale, 6, 6);
+      const seedGeo = SCENE_RESOURCES.geos.sphereSeed;
       [0.068, 0.115].forEach((hRatio, ringIdx) => {
         const count = ringIdx === 0 ? 6 : 7;
         const rad = (ringIdx === 0 ? 0.069 : 0.074) * scale;
         for (let s = 0; s < count; s++) {
           const sAng = (s / count) * Math.PI * 2 + ringIdx * 0.4;
           const seed = new THREE.Mesh(seedGeo, berrySeedMat);
+          seed.scale.setScalar(scale);
           seed.position.set(
             Math.cos(sAng) * rad,
             hRatio * scale,
@@ -2934,7 +3039,7 @@
 
     cakeGroup.add(cakeModel);
 
-    const cakeHit = new THREE.Mesh(new THREE.SphereGeometry(0.88, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const cakeHit = new THREE.Mesh(SCENE_RESOURCES.geos.cakeHit, sharedMats.invisibleHit);
     cakeHit.position.y = 0.34;
     cakeHit.userData = { isEasterEgg: true };
     cakeGroup.add(cakeHit);
@@ -2972,19 +3077,6 @@
     });
     scene.add(new THREE.Points(starsGeo, starsMat));
 
-    function disposeObjectTree(obj) {
-      obj.traverse((child) => {
-        if (child.geometry) child.geometry.dispose();
-        if (child.material) {
-          if (Array.isArray(child.material)) {
-            child.material.forEach((m) => m.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-      });
-    }
-
     const shootingStars = [];
     const meteorHitObjects = [];
     const METEOR_INTERVAL_SEC = 9.0;
@@ -2993,7 +3085,7 @@
     function spawnShootingStar() {
       const meteorGroup = new THREE.Group();
       const head = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.22, 0),
+        SCENE_RESOURCES.geos.octaMeteor,
         new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
       );
       const tail = new THREE.Mesh(
@@ -3003,8 +3095,8 @@
       tail.position.y = 1.1;
 
       const hitZone = new THREE.Mesh(
-        new THREE.SphereGeometry(0.95, 8, 8),
-        new THREE.MeshBasicMaterial({ visible: false })
+        SCENE_RESOURCES.geos.meteorHit,
+        sharedMats.invisibleHit
       );
       hitZone.userData = { isMeteor: true, meteorGroup };
 
@@ -3037,11 +3129,11 @@
       const lantern = new THREE.Group();
 
       const core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.32, 1),
+        SCENE_RESOURCES.geos.octaWishCore,
         new THREE.MeshBasicMaterial({ color: 0xfff8c9 })
       );
       const aura = new THREE.Mesh(
-        new THREE.SphereGeometry(0.56, 16, 16),
+        SCENE_RESOURCES.geos.sphereWishAura,
         new THREE.MeshBasicMaterial({
           color: 0xff9ebb, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false
         })
@@ -3102,8 +3194,8 @@
     }
 
     const blissRings = [];
-    const blissInnerRingGeo = new THREE.RingGeometry(0.34, 0.38, 40);
-    const blissOuterRingGeo = new THREE.RingGeometry(0.46, 0.485, 40);
+    const blissInnerRingGeo = SCENE_RESOURCES.geos.blissInnerRing;
+    const blissOuterRingGeo = SCENE_RESOURCES.geos.blissOuterRing;
 
     function spawnBlissHalo(worldPos, accentHex = 0xf7c5d5) {
       const innerMat = new THREE.MeshBasicMaterial({
@@ -3135,7 +3227,7 @@
 
     const burstHearts = [];
     const burstHeartPool = [];
-    const uprightBurstHeartGeo = new THREE.ShapeGeometry(createUprightHeartShape(1.0));
+    const uprightBurstHeartGeo = SCENE_RESOURCES.geos.uprightHeartShape;
     const sharedBurstHeartMats = [
       new THREE.MeshBasicMaterial({ color: 0xf6a6c1, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }),
       new THREE.MeshBasicMaterial({ color: 0xf8e2b2, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }),
@@ -3234,6 +3326,18 @@
     let currentFocusedLandmark = null;
     let embedLoadTimeout = null;
     let blissPulseTimer = null;
+    let previewSessionId = 0;
+
+    function cleanupIframeState() {
+      previewSessionId += 1;
+      clearTimeout(embedLoadTimeout);
+      embedLoadTimeout = null;
+      embedIframe.onload = null;
+      embedIframe.onerror = null;
+      embedIframe.removeAttribute('src');
+      embedIframe.src = 'about:blank';
+      embedLoading.classList.add('hidden');
+    }
 
     function triggerLandmarkBlissFeedback(data, group) {
       const worldPos = new THREE.Vector3();
@@ -3259,17 +3363,42 @@
     function openInlinePreview(data) {
       if (!data || data.isDisabled || data.hideInlinePreview || !data.url) return;
 
+      cleanupIframeState();
+      const sessionId = previewSessionId;
+
       musicBox.playChime([587.33, 880, 1174.66]);
       embedTitle.textContent = `${data.shortName}・${data.title}`;
       embedExtLink.href = data.url;
 
       embedLoading.classList.remove('hidden');
       embedLoading.innerHTML = '<div>🌌 正在傳送地標星光畫面中...</div>';
-      embedIframe.src = data.url;
       embedDrawer.classList.add('open');
 
-      clearTimeout(embedLoadTimeout);
+      embedIframe.onload = () => {
+        if (sessionId !== previewSessionId) return;
+        const curSrc = embedIframe.getAttribute('src') || '';
+        if (!curSrc || curSrc === 'about:blank') return;
+        clearTimeout(embedLoadTimeout);
+        embedLoading.classList.add('hidden');
+      };
+
+      embedIframe.onerror = () => {
+        if (sessionId !== previewSessionId) return;
+        clearTimeout(embedLoadTimeout);
+        embedLoading.classList.remove('hidden');
+        embedLoading.innerHTML = `
+          <div>✨ 該網頁目前無法在星球內顯示</div>
+          <div style="font-size:0.8rem;opacity:0.82;">可點上方「在新視窗開啟原網頁 ↗」前往瀏覽～</div>
+        `;
+      };
+
+      requestAnimationFrame(() => {
+        if (sessionId !== previewSessionId) return;
+        embedIframe.src = data.url;
+      });
+
       embedLoadTimeout = setTimeout(() => {
+        if (sessionId !== previewSessionId) return;
         if (!embedLoading.classList.contains('hidden')) {
           embedLoading.innerHTML = `
             <div>✨ 頁面載入時間較長，或該網站限制在星球內直接顯示</div>
@@ -3281,16 +3410,8 @@
 
     function closeInlinePreview() {
       embedDrawer.classList.remove('open');
-      clearTimeout(embedLoadTimeout);
-      embedIframe.src = 'about:blank';
+      cleanupIframeState();
     }
-
-    embedIframe.addEventListener('load', () => {
-      const curSrc = embedIframe.getAttribute('src') || '';
-      if (!curSrc || curSrc === 'about:blank') return;
-      clearTimeout(embedLoadTimeout);
-      embedLoading.classList.add('hidden');
-    });
 
     btnInlinePreview.addEventListener('click', () => {
       if (currentFocusedLandmark && !currentFocusedLandmark.hideInlinePreview) {
@@ -3330,6 +3451,10 @@
     }
 
     function focusOnLandmark(data, group) {
+      if (embedDrawer.classList.contains('open')) {
+        closeInlinePreview();
+      }
+
       currentFocusedLandmark = data;
       controls.autoRotate = false;
       musicBox.playChime([659.25, 880, 1046.5, 1318.5]);
@@ -3427,6 +3552,7 @@
       musicBox.handleVisibilityChange(document.hidden);
       if (document.hidden) {
         meteorElapsedAcc = 0;
+        cleanupIframeState();
       }
     });
 
@@ -3551,7 +3677,6 @@
         return;
       }
 
-      // 空白處雙擊偵測（同時支援 iPhone 觸控與電腦滑鼠）
       const now = performance.now();
       const tapGap = now - lastEmptyTapTime;
       const tapDist = Math.hypot(e.clientX - lastEmptyTapPos.x, e.clientY - lastEmptyTapPos.y);
@@ -3674,9 +3799,19 @@
 
       for (let idx = 0; idx < landmarkObjects.length; idx++) {
         const lm = landmarkObjects[idx];
+        const isFocused = currentFocusedLandmark && currentFocusedLandmark.id === lm.data.id;
+        const desiredFocusBoost = isFocused ? 1.0 : 0.0;
+        lm.focusBoost += (desiredFocusBoost - lm.focusBoost) * 0.1;
+
+        const pulse = (Math.sin(elapsed * 3.0 + idx) + 1) * 0.5;
+        lm.spotlight.intensity = 0.35 + lm.focusBoost * (1.25 + pulse * 0.25);
+        lm.focusHaloMat.opacity = lm.focusBoost * (0.28 + pulse * 0.12);
+        lm.focusHaloRing.scale.setScalar(0.96 + lm.focusBoost * 0.16 + pulse * 0.05);
+        lm.focusHaloRing.rotation.z = elapsed * 0.55;
+
         lm.selectBoost = Math.max(0, lm.selectBoost - delta * 1.15);
         const popScale = Math.sin(lm.selectBoost * Math.PI) * 0.07;
-        const targetScale = (lm === hoveredLandmarkObj ? 1.07 : 1.0) + popScale;
+        const targetScale = (lm === hoveredLandmarkObj ? 1.07 : 1.0) + popScale + lm.focusBoost * 0.03;
         lm.hoverScale += (targetScale - lm.hoverScale) * 0.14;
         lm.modelGroup.scale.setScalar(lm.hoverScale);
 
