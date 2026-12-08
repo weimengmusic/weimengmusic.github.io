@@ -431,25 +431,6 @@
       background: rgba(255, 143, 178, 0.45);
     }
 
-    .embed-notice {
-      padding: 8px 18px;
-      font-size: 0.78rem;
-      color: rgba(255, 243, 176, 0.92);
-      background: rgba(255, 209, 102, 0.1);
-      border-bottom: 1px solid rgba(255, 243, 176, 0.16);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .embed-notice a {
-      color: #caf0f8;
-      font-weight: 700;
-      text-decoration: underline;
-    }
-
     .embed-stage {
       position: relative;
       flex: 1;
@@ -703,10 +684,6 @@
       .embed-close-btn {
         padding: 6px 10px;
         font-size: 0.73rem;
-      }
-      .embed-notice {
-        padding: 6px 12px;
-        font-size: 0.72rem;
       }
       .bottom-controls {
         bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -3252,7 +3229,6 @@
     const embedIframe = document.getElementById('embed-iframe');
     const embedLoading = document.getElementById('embed-loading');
     const embedExtLink = document.getElementById('embed-ext-link');
-    const embedFallbackLink = document.getElementById('embed-fallback-link');
     const btnCloseEmbed = document.getElementById('btn-close-embed');
 
     let currentFocusedLandmark = null;
@@ -3286,7 +3262,6 @@
       musicBox.playChime([587.33, 880, 1174.66]);
       embedTitle.textContent = `${data.shortName}・${data.title}`;
       embedExtLink.href = data.url;
-      embedFallbackLink.href = data.url;
 
       embedLoading.classList.remove('hidden');
       embedLoading.innerHTML = '<div>🌌 正在傳送地標星光畫面中...</div>';
