@@ -874,7 +874,6 @@
           [N.A5, 0.75], [N.G5, 3], [N.R, 0.5],
           [N.C5, 0.5], [N.C5, 0.5], [N.A5, 0.75], [N.G5, 0.75], [N.F5, 3.5], [N.R, 0.5]
         ];
-        
 
         this.beatMs = 60000 / 75;
       }
@@ -1010,8 +1009,8 @@
         id: 'happiness-market',
         shortName: '🛍️ 數位補給站',
         tag: '會員方案・數位特典・星際傳送門',
-        title: '數位補給站與傳送門',
-        desc: '累了就來吃點草莓蛋糕補補血！這裡有會員方案、數位特典與各種幸福收藏，也是連通地球的星際傳送門，隨時歡迎來逛逛收下一份驚喜～',
+        title: '星光數位補給站',
+        desc: '想收藏崴孟的專屬數位驚喜嗎？這裡集結了會員方案與數位特典，也是連通地球商店的星際傳送門，隨時歡迎來逛逛、為自己補充滿滿的幸福能量 ✨',
         ctaText: '逛逛崴孟的數位商店 💝',
         url: 'https://weimengmusic.rakosell.com/',
         color: 0xd4c4fb,
@@ -1083,7 +1082,7 @@
       '🎤 孟寶：要來聽我們唱歌嗎？點一下「幸福舞台」就可以出發囉！',
       '💻 崴寶：我正在用幸福程式碼守護這顆星球，有空常來逛逛✨',
       '🍓 崴孟：偷偷告訴你，南極點藏了一塊超甜的草莓蛋糕彩蛋喔！',
-      '🎶 崴孟：累了就來「數位補給站」補補血，我們一直在這裡陪你～'
+      '💎 崴孟：想收藏專屬桌布或音樂特典嗎？快去「數位補給站」逛逛吧～'
     ];
 
     const container = document.getElementById('canvas-container');
@@ -1804,77 +1803,194 @@
       return starGroup;
     }
 
+    function createMiniHeartJewel(scale = 1, mat = sharedMats.crystalPink) {
+      const shape = createUprightHeartShape(scale);
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.04 * scale,
+        bevelEnabled: true,
+        bevelThickness: 0.015 * scale,
+        bevelSize: 0.012 * scale,
+        bevelSegments: 3
+      });
+      geo.center();
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function createCrystalCluster(mainMat = sharedMats.crystalPink, accentMat = sharedMats.crystalLavender, scale = 1) {
+      const cluster = new THREE.Group();
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.042 * scale, 0.16 * scale, 6), mainMat);
+      c1.position.y = 0.08 * scale;
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.032 * scale, 0.12 * scale, 6), accentMat);
+      c2.position.set(0.036 * scale, 0.055 * scale, 0.018 * scale);
+      c2.rotation.set(0.18, 0.2, -0.32);
+      const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.028 * scale, 0.105 * scale, 6), sharedMats.glowCream);
+      c3.position.set(-0.034 * scale, 0.048 * scale, -0.015 * scale);
+      c3.rotation.set(-0.15, -0.2, 0.34);
+      cluster.add(c1, c2, c3);
+      return cluster;
+    }
+
+    function createStarLampPost(height = 0.34, gemMat = sharedMats.glowCream) {
+      const post = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.035, 10), sharedMats.gold);
+      base.position.y = 0.0175;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, height, 8), sharedMats.gold);
+      pole.position.y = height * 0.5 + 0.02;
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.005, 6, 14), sharedMats.roseGold);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = height + 0.015;
+      const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), gemMat);
+      lantern.position.y = height + 0.052;
+      post.add(base, pole, collar, lantern);
+      return post;
+    }
+
+    function createFlowerPatch(flowerMat = sharedMats.glowPink, scale = 1) {
+      const patch = new THREE.Group();
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.055 * scale, 10, 8), sharedMats.leafGreen);
+      bush.scale.set(1.25, 0.65, 1.25);
+      bush.position.y = 0.024 * scale;
+      patch.add(bush);
+      const offsets = [
+        [0, 0.052, 0],
+        [0.035, 0.044, 0.024],
+        [-0.032, 0.045, -0.022]
+      ];
+      offsets.forEach(([ox, oy, oz], idx) => {
+        const bloom = new THREE.Mesh(
+          new THREE.SphereGeometry(0.02 * scale, 8, 8),
+          idx === 1 ? sharedMats.glowCream : flowerMat
+        );
+        bloom.position.set(ox * scale, oy * scale, oz * scale);
+        patch.add(bloom);
+      });
+      return patch;
+    }
+
+    function addMagicBaseAura(root, outerRadius = 0.82, innerRadius = 0.56, accentMat = sharedMats.glowPink) {
+      const auraDisc = new THREE.Mesh(
+        new THREE.RingGeometry(innerRadius, outerRadius, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0xffe5ec,
+          transparent: true,
+          opacity: 0.24,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      auraDisc.rotation.x = -Math.PI / 2;
+      auraDisc.position.y = 0.008;
+
+      const starHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(outerRadius * 0.96, 0.009, 8, 42),
+        accentMat
+      );
+      starHalo.rotation.x = Math.PI / 2;
+      starHalo.position.y = 0.016;
+
+      root.add(auraDisc, starHalo);
+    }
+
     function buildDetailedLandmark(data) {
       const root = new THREE.Group();
       const animItems = [];
 
       if (data.id === 'twin-towers') {
-        const step1 = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.82, 0.07, 32), sharedMats.marble);
+        addMagicBaseAura(root, 0.9, 0.62, sharedMats.glowPink);
+
+        const step1 = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.07, 36), sharedMats.marble);
         step1.position.y = 0.035;
-        const step2 = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.69, 0.07, 32), sharedMats.softCream);
+        const step1Gold = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.012, 8, 38), sharedMats.roseGold);
+        step1Gold.rotation.x = Math.PI / 2;
+        step1Gold.position.y = 0.07;
+
+        const step2 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.71, 0.07, 36), sharedMats.softCream);
         step2.position.y = 0.105;
-        const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.015, 10, 36), sharedMats.gold);
+        const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.015, 10, 38), sharedMats.gold);
         baseTrim.rotation.x = Math.PI / 2;
         baseTrim.position.y = 0.14;
-        const innerFloorRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.01, 8, 32), sharedMats.roseGold);
+        const innerFloorRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.011, 8, 32), sharedMats.glowPink);
         innerFloorRing.rotation.x = Math.PI / 2;
         innerFloorRing.position.y = 0.143;
-        root.add(step1, step2, baseTrim, innerFloorRing);
+        root.add(step1, step1Gold, step2, baseTrim, innerFloorRing);
+
+        [-0.48, 0.48].forEach((fx, fIdx) => {
+          const crystal = createCrystalCluster(
+            fIdx === 0 ? sharedMats.crystalPink : sharedMats.crystalBlue,
+            sharedMats.crystalLavender,
+            0.95
+          );
+          crystal.position.set(fx, 0.14, 0.42);
+          root.add(crystal);
+        });
 
         for (let s = 0; s < 3; s++) {
           const frontStep = new THREE.Mesh(new THREE.BoxGeometry(0.28 - s * 0.03, 0.028, 0.085), sharedMats.marble);
-          frontStep.position.set(0, 0.02 + s * 0.036, 0.74 - s * 0.05);
+          frontStep.position.set(0, 0.02 + s * 0.036, 0.77 - s * 0.05);
           const stepEdge = new THREE.Mesh(new THREE.BoxGeometry(0.285 - s * 0.03, 0.008, 0.015), sharedMats.gold);
-          stepEdge.position.set(0, 0.035 + s * 0.036, 0.78 - s * 0.05);
+          stepEdge.position.set(0, 0.035 + s * 0.036, 0.81 - s * 0.05);
           root.add(frontStep, stepEdge);
         }
 
         for (let i = 0; i < 12; i++) {
           const ang = (i / 12) * Math.PI * 2;
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.021, 0.21, 10), sharedMats.roseGold);
-          col.position.set(Math.cos(ang) * 0.58, 0.245, Math.sin(ang) * 0.58);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.021, 0.22, 10), sharedMats.roseGold);
+          col.position.set(Math.cos(ang) * 0.6, 0.25, Math.sin(ang) * 0.6);
           const cap = new THREE.Mesh(
-            new THREE.SphereGeometry(0.024, 10, 10),
+            new THREE.OctahedronGeometry(0.026, 0),
             i % 2 === 0 ? sharedMats.gold : sharedMats.glowCream
           );
-          cap.position.set(Math.cos(ang) * 0.58, 0.36, Math.sin(ang) * 0.58);
+          cap.position.set(Math.cos(ang) * 0.6, 0.375, Math.sin(ang) * 0.6);
           root.add(col, cap);
         }
 
         const musicTower = new THREE.Group();
         musicTower.position.set(-0.27, 0.14, 0);
 
-        const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.215, 0.25, 20), sharedMats.marble);
+        const mBase = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.22, 0.25, 22), sharedMats.marble);
         mBase.position.y = 0.125;
-        const mBaseGold = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 8, 24), sharedMats.gold);
+        const mBaseGold = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.012, 8, 26), sharedMats.gold);
         mBaseGold.rotation.x = Math.PI / 2;
         mBaseGold.position.y = 0.24;
 
-        const mBody1 = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.165, 0.34, 20), sharedMats.crystalPink);
+        const mDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.11, 12), sharedMats.glowCream);
+        mDoor.position.set(0, 0.09, 0.185);
+        const mDoorArch = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.01, 8, 16, Math.PI), sharedMats.gold);
+        mDoorArch.position.set(0, 0.135, 0.195);
+
+        const mBody1 = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.168, 0.34, 22), sharedMats.crystalPink);
         mBody1.position.y = 0.41;
-        const mBody2 = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.138, 0.36, 20), sharedMats.crystalPink);
+        const mBody2 = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.14, 0.36, 22), sharedMats.crystalPink);
         mBody2.position.y = 0.76;
 
-        const mRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.016, 10, 26), sharedMats.gold);
+        for (let f = 0; f < 4; f++) {
+          const fAng = (f / 4) * Math.PI * 2 + Math.PI / 4;
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.34, 0.06), sharedMats.roseGold);
+          fin.position.set(Math.cos(fAng) * 0.165, 0.38, Math.sin(fAng) * 0.165);
+          fin.rotation.y = -fAng;
+          musicTower.add(fin);
+        }
+
+        const mRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.016, 10, 28), sharedMats.gold);
         mRing1.rotation.x = Math.PI / 2;
         mRing1.position.y = 0.44;
-        const mRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.014, 10, 26), sharedMats.gold);
+        const mRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.014, 10, 28), sharedMats.gold);
         mRing2.rotation.x = Math.PI / 2;
         mRing2.position.y = 0.72;
 
-        const mBalcony = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.015, 10, 26), sharedMats.marble);
+        const mBalcony = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.015, 10, 28), sharedMats.marble);
         mBalcony.rotation.x = Math.PI / 2;
         mBalcony.position.y = 0.95;
 
-        const mRoof = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.34, 20), sharedMats.roseGold);
-        mRoof.position.y = 1.12;
-        const mRoofCrown = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.011, 8, 24), sharedMats.gold);
+        const mRoof = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.35, 22), sharedMats.roseGold);
+        mRoof.position.y = 1.125;
+        const mRoofCrown = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.012, 8, 26), sharedMats.gold);
         mRoofCrown.rotation.x = Math.PI / 2;
         mRoofCrown.position.y = 0.97;
 
         const mSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.018, 0.22, 8), sharedMats.gold);
         mSpire.position.y = 1.36;
-        const mTopGem = createCrownStar(0.075, sharedMats.glowCream);
+        const mTopGem = createCrownStar(0.08, sharedMats.glowCream);
         mTopGem.position.y = 1.52;
 
         const noteOrbit = new THREE.Group();
@@ -1882,13 +1998,13 @@
         for (let n = 0; n < 4; n++) {
           const nAng = (n / 4) * Math.PI * 2;
           const note = createMiniNote();
-          note.position.set(Math.cos(nAng) * 0.25, ((n % 2) - 0.5) * 0.28, Math.sin(nAng) * 0.25);
-          note.scale.setScalar(1.15);
+          note.position.set(Math.cos(nAng) * 0.26, ((n % 2) - 0.5) * 0.28, Math.sin(nAng) * 0.26);
+          note.scale.setScalar(1.2);
           noteOrbit.add(note);
         }
 
         musicTower.add(
-          mBase, mBaseGold, mBody1, mBody2, mRing1, mRing2,
+          mBase, mBaseGold, mDoor, mDoorArch, mBody1, mBody2, mRing1, mRing2,
           mBalcony, mRoof, mRoofCrown, mSpire, mTopGem, noteOrbit
         );
         root.add(musicTower);
@@ -1898,29 +2014,38 @@
         const codeTower = new THREE.Group();
         codeTower.position.set(0.27, 0.14, 0);
 
-        const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.34), sharedMats.marble);
+        const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.24, 0.35), sharedMats.marble);
         cBase.position.y = 0.12;
-        const cBaseFrame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.36), sharedMats.gold);
+        const cBaseFrame = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.025, 0.37), sharedMats.gold);
         cBaseFrame.position.y = 0.24;
 
-        const cBody1 = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.34, 0.245), sharedMats.crystalBlue);
+        const cDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.03), sharedMats.glowCyan);
+        cDoor.position.set(0, 0.09, 0.175);
+
+        const cBody1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.34, 0.25), sharedMats.crystalBlue);
         cBody1.position.y = 0.41;
-        const cBody2 = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.34, 0.205), sharedMats.crystalBlue);
+        const cBody2 = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.34, 0.21), sharedMats.crystalBlue);
         cBody2.position.y = 0.75;
 
-        const cFrame1 = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.032, 0.285), sharedMats.gold);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          const edgePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.68, 8), sharedMats.gold);
+          edgePillar.position.set(sx * 0.125, 0.58, sz * 0.125);
+          codeTower.add(edgePillar);
+        });
+
+        const cFrame1 = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.032, 0.29), sharedMats.gold);
         cFrame1.position.y = 0.46;
-        const cFrame2 = new THREE.Mesh(new THREE.BoxGeometry(0.265, 0.032, 0.265), sharedMats.gold);
+        const cFrame2 = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.032, 0.27), sharedMats.gold);
         cFrame2.position.y = 0.73;
 
-        const cRoof = new THREE.Mesh(new THREE.ConeGeometry(0.195, 0.32, 4), sharedMats.gold);
+        const cRoof = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.33, 4), sharedMats.gold);
         cRoof.rotation.y = Math.PI / 4;
-        cRoof.position.y = 1.07;
+        cRoof.position.y = 1.075;
 
-        const codeCube = createCrownStar(0.08, sharedMats.glowCyan);
+        const codeCube = createCrownStar(0.085, sharedMats.glowCyan);
         codeCube.position.y = 1.38;
 
-        const codeOrbit = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.011, 8, 26), sharedMats.glowCyan);
+        const codeOrbit = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.012, 8, 28), sharedMats.glowCyan);
         codeOrbit.rotation.x = Math.PI / 3;
         codeOrbit.position.y = 1.38;
 
@@ -1929,15 +2054,15 @@
         for (let d = 0; d < 4; d++) {
           const dAng = (d / 4) * Math.PI * 2 + Math.PI / 4;
           const bit = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.032, 0),
+            new THREE.OctahedronGeometry(0.034, 0),
             d % 2 === 0 ? sharedMats.glowCyan : sharedMats.glowCream
           );
-          bit.position.set(Math.cos(dAng) * 0.25, (d % 2 === 0 ? 0.14 : -0.14), Math.sin(dAng) * 0.25);
+          bit.position.set(Math.cos(dAng) * 0.26, (d % 2 === 0 ? 0.14 : -0.14), Math.sin(dAng) * 0.26);
           dataOrbit.add(bit);
         }
 
         codeTower.add(
-          cBase, cBaseFrame, cBody1, cBody2, cFrame1, cFrame2,
+          cBase, cBaseFrame, cDoor, cBody1, cBody2, cFrame1, cFrame2,
           cRoof, codeCube, codeOrbit, dataOrbit
         );
         root.add(codeTower);
@@ -1968,32 +2093,42 @@
           rainbowBridgeGroup.add(arch);
         });
 
+        [-0.26, 0.26].forEach((cx) => {
+          const cloudPuff = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), sharedMats.marble);
+          cloudPuff.scale.set(1.3, 0.75, 1.1);
+          cloudPuff.position.set(cx, -0.02, 0);
+          rainbowBridgeGroup.add(cloudPuff);
+        });
+
         root.add(rainbowBridgeGroup);
 
-        const twinHeartCore = createCrownStar(0.115, sharedMats.glowCream);
-        twinHeartCore.position.set(0, 1.36, 0.05);
-        const twinCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.011, 8, 26), sharedMats.glowPink);
+        const twinHeartCore = createMiniHeartJewel(0.42, sharedMats.crystalPink);
+        twinHeartCore.position.set(0, 1.38, 0.05);
+        const twinCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.012, 8, 28), sharedMats.glowCream);
         twinCoreRing.rotation.x = Math.PI / 2;
-        twinCoreRing.position.set(0, 1.36, 0.05);
+        twinCoreRing.position.set(0, 1.38, 0.05);
 
         root.add(twinHeartCore, twinCoreRing);
-        animItems.push({ obj: twinHeartCore, type: 'spin-float', baseY: 1.36, speed: 1.6 });
+        animItems.push({ obj: twinHeartCore, type: 'spin-float', baseY: 1.38, speed: 1.6 });
         animItems.push({ obj: twinCoreRing, type: 'y-spin', speed: -1.3 });
+
       } else if (data.id === 'harmony-stage') {
-        const stageBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.84, 0.08, 32), sharedMats.marble);
+        addMagicBaseAura(root, 0.96, 0.66, sharedMats.glowCream);
+
+        const stageBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.08, 36), sharedMats.marble);
         stageBase1.position.y = 0.04;
-        const stageBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.1, 32), sharedMats.crystalPink);
+        const stageBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.68, 0.1, 36), sharedMats.crystalPink);
         stageBase2.position.y = 0.13;
 
-        const stageHalo1 = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.018, 10, 36), sharedMats.glowCream);
+        const stageHalo1 = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.018, 10, 38), sharedMats.glowCream);
         stageHalo1.rotation.x = Math.PI / 2;
         stageHalo1.position.y = 0.185;
 
-        const stageHalo2 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.014, 10, 36), sharedMats.glowPink);
+        const stageHalo2 = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.014, 10, 38), sharedMats.glowPink);
         stageHalo2.rotation.x = Math.PI / 2;
         stageHalo2.position.y = 0.085;
 
-        const stageCenterMark = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.01, 8, 28), sharedMats.gold);
+        const stageCenterMark = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.011, 8, 28), sharedMats.gold);
         stageCenterMark.rotation.x = Math.PI / 2;
         stageCenterMark.position.y = 0.183;
 
@@ -2003,51 +2138,71 @@
           const ang = (b / 24) * Math.PI * 2;
           const barMat = b % 3 === 0 ? sharedMats.glowCream : (b % 3 === 1 ? sharedMats.glowCyan : sharedMats.glowPink);
           const bar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.15, 0.022), barMat);
-          bar.position.set(Math.cos(ang) * 0.89, 0.09, Math.sin(ang) * 0.89);
+          bar.position.set(Math.cos(ang) * 0.91, 0.09, Math.sin(ang) * 0.91);
           root.add(bar);
           stageEqualizerBars.push({ mesh: bar, phase: b * 0.36 });
         }
 
         for (let s = 0; s < 3; s++) {
           const stair = new THREE.Mesh(new THREE.BoxGeometry(0.32 - s * 0.03, 0.035, 0.09), sharedMats.marble);
-          stair.position.set(0, 0.03 + s * 0.045, 0.72 - s * 0.05);
+          stair.position.set(0, 0.03 + s * 0.045, 0.74 - s * 0.05);
           const trim = new THREE.Mesh(new THREE.BoxGeometry(0.325 - s * 0.03, 0.008, 0.014), sharedMats.gold);
-          trim.position.set(0, 0.046 + s * 0.045, 0.76 - s * 0.05);
+          trim.position.set(0, 0.046 + s * 0.045, 0.78 - s * 0.05);
           root.add(stair, trim);
         }
 
+        [-0.36, 0.36].forEach((fx) => {
+          const flowers = createFlowerPatch(sharedMats.glowPink, 0.95);
+          flowers.position.set(fx, 0.08, 0.62);
+          root.add(flowers);
+        });
+
         for (let i = 0; i < 5; i++) {
           const angle = Math.PI * 0.16 + (i / 4) * Math.PI * 0.68;
-          const px = Math.cos(angle) * 0.52;
-          const pz = -Math.sin(angle) * 0.52;
-          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.68, 10), sharedMats.gold);
-          pillar.position.set(px, 0.51, pz);
-          const lanternCap = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), sharedMats.glowCream);
-          lanternCap.position.set(px, 0.87, pz);
+          const px = Math.cos(angle) * 0.54;
+          const pz = -Math.sin(angle) * 0.54;
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.7, 10), sharedMats.gold);
+          pillar.position.set(px, 0.52, pz);
+          const lanternCap = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), sharedMats.glowCream);
+          lanternCap.position.set(px, 0.89, pz);
           root.add(pillar, lanternCap);
         }
 
         const canopyArch1 = new THREE.Mesh(
-          new THREE.TorusGeometry(0.52, 0.025, 10, 32, Math.PI * 0.82),
+          new THREE.TorusGeometry(0.54, 0.025, 10, 32, Math.PI * 0.82),
           sharedMats.roseGold
         );
         canopyArch1.rotation.x = Math.PI / 2;
         canopyArch1.rotation.z = Math.PI * 0.09;
-        canopyArch1.position.y = 0.85;
+        canopyArch1.position.y = 0.87;
 
         const canopyArch2 = new THREE.Mesh(
-          new THREE.TorusGeometry(0.46, 0.015, 8, 28, Math.PI * 0.76),
+          new THREE.TorusGeometry(0.48, 0.015, 8, 28, Math.PI * 0.76),
           sharedMats.glowCyan
         );
         canopyArch2.rotation.x = Math.PI / 2;
         canopyArch2.rotation.z = Math.PI * 0.12;
-        canopyArch2.position.y = 0.92;
+        canopyArch2.position.y = 0.94;
+
+        for (let g = 0; g < 7; g++) {
+          const gAng = Math.PI * 0.2 + (g / 6) * Math.PI * 0.6;
+          const gx = Math.cos(gAng) * 0.52;
+          const gz = -Math.sin(gAng) * 0.52;
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6), sharedMats.gold);
+          cord.position.set(gx, 0.82, gz);
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.022, 8, 8),
+            g % 2 === 0 ? sharedMats.glowCream : sharedMats.glowPink
+          );
+          bulb.position.set(gx, 0.77, gz);
+          root.add(cord, bulb);
+        }
 
         const backdropScreen = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.49, 0.49, 0.44, 24, 1, true, Math.PI * 0.68, Math.PI * 0.64),
+          new THREE.CylinderGeometry(0.51, 0.51, 0.44, 24, 1, true, Math.PI * 0.68, Math.PI * 0.64),
           sharedMats.crystalLavender
         );
-        backdropScreen.position.y = 0.49;
+        backdropScreen.position.y = 0.5;
 
         root.add(canopyArch1, canopyArch2, backdropScreen);
 
@@ -2070,7 +2225,7 @@
         guitar.scale.setScalar(1.1);
         root.add(guitar);
 
-        [-0.39, 0.39].forEach((sx) => {
+        [-0.4, 0.4].forEach((sx) => {
           const speaker = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.19, 0.12), sharedMats.crystalLavender);
           speaker.position.set(sx, 0.275, 0.18);
           speaker.rotation.y = sx < 0 ? 0.35 : -0.35;
@@ -2084,48 +2239,73 @@
           root.add(speaker, woofer, beam);
         });
 
-        const stageStar = createCrownStar(0.14, sharedMats.glowCream);
-        stageStar.position.set(0, 1.06, 0);
-        const stageRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.014, 8, 28), sharedMats.glowPink);
+        const stageStar = createCrownStar(0.145, sharedMats.glowCream);
+        stageStar.position.set(0, 1.09, 0);
+        const stageRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.014, 8, 28), sharedMats.glowPink);
         stageRing.rotation.x = Math.PI / 2.4;
-        stageRing.position.set(0, 1.06, 0);
+        stageRing.position.set(0, 1.09, 0);
 
         const stageNotesOrbit = new THREE.Group();
-        stageNotesOrbit.position.set(0, 0.72, 0);
-        for (let sn = 0; sn < 3; sn++) {
-          const snAng = (sn / 3) * Math.PI * 2;
+        stageNotesOrbit.position.set(0, 0.74, 0);
+        for (let sn = 0; sn < 4; sn++) {
+          const snAng = (sn / 4) * Math.PI * 2;
           const snMesh = createMiniNote();
-          snMesh.position.set(Math.cos(snAng) * 0.42, 0.05 * ((sn % 2) * 2 - 1), Math.sin(snAng) * 0.42);
+          snMesh.position.set(Math.cos(snAng) * 0.44, 0.05 * ((sn % 2) * 2 - 1), Math.sin(snAng) * 0.44);
           stageNotesOrbit.add(snMesh);
         }
 
         root.add(stageStar, stageRing, stageNotesOrbit);
-        animItems.push({ obj: stageStar, type: 'spin-float', baseY: 1.06, speed: 1.9 });
+        animItems.push({ obj: stageStar, type: 'spin-float', baseY: 1.09, speed: 1.9 });
         animItems.push({ obj: stageRing, type: 'tilt-spin', speed: -1.5 });
         animItems.push({ obj: stageNotesOrbit, type: 'y-spin', speed: 1.2 });
+
       } else if (data.id === 'post-office') {
-        const gardenBase = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.07, 30), sharedMats.softCream);
+        addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowPink);
+
+        const gardenBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.82, 0.07, 34), sharedMats.softCream);
         gardenBase.position.y = 0.035;
-        const gardenTrim = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.015, 8, 34), sharedMats.roseGold);
+        const gardenTrim = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.015, 8, 36), sharedMats.roseGold);
         gardenTrim.rotation.x = Math.PI / 2;
         gardenTrim.position.y = 0.07;
         root.add(gardenBase, gardenTrim);
 
+        for (let f = 0; f < 14; f++) {
+          const fAng = (f / 14) * Math.PI * 2;
+          if (Math.sin(fAng) > 0.82 && Math.abs(Math.cos(fAng)) < 0.45) continue;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.022), sharedMats.marble);
+          post.position.set(Math.cos(fAng) * 0.69, 0.125, Math.sin(fAng) * 0.69);
+          const postCap = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), sharedMats.gold);
+          postCap.position.set(Math.cos(fAng) * 0.69, 0.185, Math.sin(fAng) * 0.69);
+          root.add(post, postCap);
+        }
+
         for (let p = 0; p < 3; p++) {
           const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.016, 12), sharedMats.marble);
-          stone.position.set((p % 2 === 0 ? -0.03 : 0.03), 0.076, 0.36 + p * 0.11);
+          stone.position.set((p % 2 === 0 ? -0.035 : 0.035), 0.076, 0.35 + p * 0.115);
           root.add(stone);
         }
 
-        [-0.37, 0.39].forEach((fx, idx) => {
-          const planter = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.065, 0.125), sharedMats.woodWarm);
-          planter.position.set(fx, 0.102, 0.24);
-          const flower1 = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), idx === 0 ? sharedMats.glowPink : sharedMats.glowCream);
-          flower1.position.set(fx - 0.032, 0.15, 0.24);
-          const flower2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), sharedMats.leafGreen);
-          flower2.position.set(fx + 0.032, 0.145, 0.24);
-          root.add(planter, flower1, flower2);
+        [-0.38, 0.4].forEach((fx, idx) => {
+          const planter = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.065, 0.13), sharedMats.woodWarm);
+          planter.position.set(fx, 0.102, 0.25);
+          const patch = createFlowerPatch(idx === 0 ? sharedMats.glowPink : sharedMats.glowCream, 0.9);
+          patch.position.set(fx, 0.135, 0.25);
+          root.add(planter, patch);
         });
+
+        const gardenArch = new THREE.Mesh(
+          new THREE.TorusGeometry(0.16, 0.014, 8, 22, Math.PI),
+          sharedMats.roseGold
+        );
+        gardenArch.position.set(0, 0.24, 0.56);
+        [-0.16, 0.16].forEach((ax) => {
+          const archPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.18, 8), sharedMats.gold);
+          archPillar.position.set(ax, 0.16, 0.56);
+          root.add(archPillar);
+        });
+        const archHeart = createMiniHeartJewel(0.18, sharedMats.glowPink);
+        archHeart.position.set(0, 0.42, 0.56);
+        root.add(gardenArch, archHeart);
 
         const cottageBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.39, 0.48), sharedMats.marble);
         cottageBody.position.set(0, 0.265, -0.04);
@@ -2137,8 +2317,8 @@
 
         const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.225, 0.026), sharedMats.woodWarm);
         doorFrame.position.set(0, 0.182, 0.205);
-        const doorAwning = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.028, 0.095), sharedMats.strawberryRed);
-        doorAwning.position.set(0, 0.305, 0.235);
+        const doorAwning = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.028, 0.1), sharedMats.strawberryRed);
+        doorAwning.position.set(0, 0.305, 0.238);
         doorAwning.rotation.x = 0.22;
         const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), sharedMats.gold);
         doorKnob.position.set(0.042, 0.178, 0.22);
@@ -2161,6 +2341,12 @@
         const creamTrim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.036, 0.6), sharedMats.marble);
         creamTrim.position.set(0, 0.46, -0.04);
 
+        for (let c = -3; c <= 3; c++) {
+          const drop = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), sharedMats.marble);
+          drop.position.set(c * 0.095, 0.445, 0.26);
+          root.add(drop);
+        }
+
         const roofTop = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.24, 4), sharedMats.roseGold);
         roofTop.rotation.y = Math.PI / 4;
         roofTop.position.set(0, 0.775, -0.04);
@@ -2172,11 +2358,11 @@
 
         const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.056, 0.25, 12), sharedMats.gold);
         chimney.position.set(0.18, 0.68, -0.14);
-        const smokePuff = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), sharedMats.glowCream);
-        smokePuff.position.set(0.19, 0.84, -0.13);
+        const smokePuff = createMiniHeartJewel(0.2, sharedMats.glowPink);
+        smokePuff.position.set(0.19, 0.85, -0.13);
 
         root.add(roofBottom, creamTrim, roofTop, roofBerry, berryLeaf, chimney, smokePuff);
-        animItems.push({ obj: smokePuff, type: 'spin-float', baseY: 0.84, speed: 1.5 });
+        animItems.push({ obj: smokePuff, type: 'spin-float', baseY: 0.85, speed: 1.5 });
 
         const mailboxPost = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.21, 8), sharedMats.gold);
         mailboxPost.position.set(0.29, 0.175, 0.37);
@@ -2187,9 +2373,9 @@
         root.add(mailboxPost, mailboxBox, mailboxFlag);
 
         const letterPositions = [
-          { x: 0, y: 1.15, z: 0.06, scale: 1.12, speed: 2.0 },
-          { x: -0.34, y: 0.98, z: 0.16, scale: 0.86, speed: 2.5 },
-          { x: 0.34, y: 1.0, z: -0.08, scale: 0.88, speed: 1.7 }
+          { x: 0, y: 1.16, z: 0.06, scale: 1.15, speed: 2.0 },
+          { x: -0.35, y: 0.99, z: 0.16, scale: 0.88, speed: 2.5 },
+          { x: 0.35, y: 1.01, z: -0.08, scale: 0.9, speed: 1.7 }
         ];
         letterPositions.forEach((lp, idx) => {
           const letter = createWingedLetter();
@@ -2199,21 +2385,34 @@
           root.add(letter);
           animItems.push({ obj: letter, type: 'letter-fly', baseY: lp.y, speed: lp.speed, phase: idx });
         });
+
       } else if (data.id === 'resonance-lake') {
-        const stationBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.82, 0.07, 30), sharedMats.marble);
+        addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowCyan);
+
+        const stationBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.84, 0.07, 34), sharedMats.marble);
         stationBase1.position.y = 0.035;
-        const stationDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.65, 0.05, 30), sharedMats.softCream);
+        const stationDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.67, 0.05, 34), sharedMats.softCream);
         stationDeck.position.y = 0.09;
-        const deckRim = new THREE.Mesh(new THREE.TorusGeometry(0.63, 0.016, 10, 34), sharedMats.gold);
+        const deckRim = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.016, 10, 36), sharedMats.gold);
         deckRim.rotation.x = Math.PI / 2;
         deckRim.position.y = 0.115;
-        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 8, 28), sharedMats.roseGold);
+        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.012, 8, 28), sharedMats.glowCyan);
         innerRing.rotation.x = Math.PI / 2;
         innerRing.position.y = 0.118;
         root.add(stationBase1, stationDeck, deckRim, innerRing);
 
+        [-0.45, 0.45].forEach((cx, idx) => {
+          const cluster = createCrystalCluster(
+            idx === 0 ? sharedMats.crystalBlue : sharedMats.crystalPink,
+            sharedMats.crystalLavender,
+            0.9
+          );
+          cluster.position.set(cx, 0.115, 0.12);
+          root.add(cluster);
+        });
+
         const kioskGroup = new THREE.Group();
-        kioskGroup.position.set(0, 0.115, 0.43);
+        kioskGroup.position.set(0, 0.115, 0.44);
 
         const deskBody = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.2), sharedMats.marble);
         deskBody.position.y = 0.09;
@@ -2242,16 +2441,11 @@
 
         const postAngles = [-Math.PI * 0.72, -Math.PI * 0.28, Math.PI * 0.68, -Math.PI * 0.95];
         postAngles.forEach((ang, idx) => {
-          const px = Math.cos(ang) * 0.55;
-          const pz = Math.sin(ang) * 0.55;
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.35, 8), sharedMats.gold);
-          post.position.set(px, 0.29, pz);
-          const lamp = new THREE.Mesh(
-            new THREE.SphereGeometry(0.035, 12, 12),
-            idx % 2 === 0 ? sharedMats.glowCream : sharedMats.glowCyan
-          );
-          lamp.position.set(px, 0.48, pz);
-          root.add(post, lamp);
+          const px = Math.cos(ang) * 0.56;
+          const pz = Math.sin(ang) * 0.56;
+          const lampPost = createStarLampPost(0.35, idx % 2 === 0 ? sharedMats.glowCream : sharedMats.glowCyan);
+          lampPost.position.set(px, 0.115, pz);
+          root.add(lampPost);
         });
 
         const megaphoneGroup = new THREE.Group();
@@ -2289,6 +2483,13 @@
         megaphoneGroup.add(standPedestal, standNeck, jointBall, hornAssembly);
         root.add(megaphoneGroup);
 
+        const blessingArc = new THREE.Mesh(
+          new THREE.TorusGeometry(0.42, 0.013, 8, 30, Math.PI * 0.78),
+          sharedMats.glowPink
+        );
+        blessingArc.position.set(0, 0.72, -0.06);
+        blessingArc.rotation.z = Math.PI * 0.11;
+
         const waveRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.013, 8, 28), sharedMats.glowCyan);
         waveRing1.position.set(0, 0.56, 0.52);
         waveRing1.rotation.x = -0.35;
@@ -2298,71 +2499,93 @@
         waveRing2.rotation.x = -0.35;
 
         const songNote1 = createMiniNote();
-        songNote1.position.set(-0.24, 0.73, 0.42);
-        songNote1.scale.setScalar(1.4);
+        songNote1.position.set(-0.24, 0.75, 0.42);
+        songNote1.scale.setScalar(1.45);
 
         const songNote2 = createMiniNote();
-        songNote2.position.set(0.25, 0.79, 0.48);
-        songNote2.scale.setScalar(1.3);
+        songNote2.position.set(0.25, 0.81, 0.48);
+        songNote2.scale.setScalar(1.35);
 
-        root.add(waveRing1, waveRing2, songNote1, songNote2);
+        const floatingHeart = createMiniHeartJewel(0.26, sharedMats.glowPink);
+        floatingHeart.position.set(0, 1.16, -0.06);
+
+        root.add(blessingArc, waveRing1, waveRing2, songNote1, songNote2, floatingHeart);
         animItems.push({ obj: hornAssembly, type: 'spin-float', baseY: 0.46, speed: 1.1 });
         animItems.push({ obj: waveRing1, type: 'tilt-spin', speed: 1.8 });
         animItems.push({ obj: waveRing2, type: 'tilt-spin', speed: -1.4 });
-        animItems.push({ obj: songNote1, type: 'spin-float', baseY: 0.73, speed: 2.0 });
-        animItems.push({ obj: songNote2, type: 'spin-float', baseY: 0.79, speed: -1.9 });
+        animItems.push({ obj: songNote1, type: 'spin-float', baseY: 0.75, speed: 2.0 });
+        animItems.push({ obj: songNote2, type: 'spin-float', baseY: 0.81, speed: -1.9 });
+        animItems.push({ obj: floatingHeart, type: 'spin-float', baseY: 1.16, speed: 1.7 });
+
       } else if (data.id === 'happiness-market') {
-        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.8, 0.08, 30), sharedMats.softCream);
+        addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowPurple);
+
+        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.08, 34), sharedMats.marble);
         plaza.position.y = 0.04;
-        const plazaRim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.015, 8, 34), sharedMats.gold);
+        const plazaRim = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.015, 8, 36), sharedMats.gold);
         plazaRim.rotation.x = Math.PI / 2;
         plazaRim.position.y = 0.08;
-        const plazaInnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.01, 8, 30), sharedMats.roseGold);
+        const plazaInnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.01, 8, 32), sharedMats.glowCyan);
         plazaInnerRing.rotation.x = Math.PI / 2;
         plazaInnerRing.position.y = 0.083;
         root.add(plaza, plazaRim, plazaInnerRing);
 
-        const booth = new THREE.Group();
-        booth.position.set(-0.24, 0.08, 0.16);
+        const lampLeft = createStarLampPost(0.32, sharedMats.glowPink);
+        lampLeft.position.set(-0.52, 0.08, 0.42);
+        const lampRight = createStarLampPost(0.32, sharedMats.glowCyan);
+        lampRight.position.set(0.52, 0.08, 0.38);
+        const sideCrystal = createCrystalCluster(sharedMats.crystalLavender, sharedMats.crystalPink, 0.85);
+        sideCrystal.position.set(0.02, 0.08, 0.56);
+        root.add(lampLeft, lampRight, sideCrystal);
 
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.195, 0.26), sharedMats.marble);
-        counter.position.y = 0.0975;
-        const counterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.026, 0.28), sharedMats.roseGold);
-        counterTrim.position.y = 0.19;
+        const showcase = new THREE.Group();
+        showcase.position.set(-0.25, 0.08, 0.14);
+        showcase.rotation.y = 0.25;
 
-        [-0.17, 0.17].forEach((bx) => {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.37, 8), sharedMats.gold);
-          pole.position.set(bx, 0.35, -0.095);
-          booth.add(pole);
-        });
+        const podBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.15, 24), sharedMats.marble);
+        podBase.position.y = 0.075;
+        const podGlowRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 8, 28), sharedMats.glowCyan);
+        podGlowRing.rotation.x = Math.PI / 2;
+        podGlowRing.position.y = 0.15;
 
-        const awning = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.2, 16), sharedMats.crystalLavender);
-        awning.position.set(0, 0.57, 0);
-        const awningRim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.013, 8, 26), sharedMats.gold);
-        awningRim.rotation.x = Math.PI / 2;
-        awningRim.position.set(0, 0.47, 0);
-        const awningFinial = createCrownStar(0.055, sharedMats.glowCream);
-        awningFinial.position.set(0, 0.7, 0);
-
-        const teaCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.085, 14), sharedMats.darkCocoa);
-        teaCup.position.set(-0.085, 0.242, 0.03);
-        const cupLid = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.012, 14), sharedMats.glowCream);
-        cupLid.position.set(-0.085, 0.285, 0.03);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.068, 6), sharedMats.glowPink);
-        straw.position.set(-0.076, 0.306, 0.03);
-        straw.rotation.z = -0.22;
-
-        const sweetTart = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.034, 16), sharedMats.strawberryRed);
-        sweetTart.position.set(0.085, 0.218, 0.03);
-        const creamDot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), sharedMats.marble);
-        creamDot.position.set(0.085, 0.242, 0.03);
-
-        booth.add(
-          counter, counterTrim, awning, awningRim, awningFinial,
-          teaCup, cupLid, straw, sweetTart, creamDot
+        const glassDome = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.2, 0.21, 0.34, 24, 1, true),
+          sharedMats.crystalBlue
         );
-        root.add(booth);
-        animItems.push({ obj: awningFinial, type: 'spin-float', baseY: 0.7, speed: 1.6 });
+        glassDome.position.y = 0.32;
+
+        const podRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 0.09, 24), sharedMats.crystalLavender);
+        podRoof.position.y = 0.535;
+        const podTopRing = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.012, 8, 28), sharedMats.gold);
+        podTopRing.rotation.x = Math.PI / 2;
+        podTopRing.position.y = 0.49;
+        const podFinial = createCrownStar(0.058, sharedMats.glowCream);
+        podFinial.position.y = 0.65;
+
+        const vipCardGroup = new THREE.Group();
+        vipCardGroup.position.set(0, 0.33, 0.02);
+        const vipCard = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.105, 0.014), sharedMats.gold);
+        const vipGem = createMiniHeartJewel(0.16, sharedMats.glowPink);
+        vipGem.position.set(0, 0.008, 0.012);
+        const vipStripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.014, 0.018), sharedMats.glowCream);
+        vipStripe.position.set(0, -0.028, 0.004);
+        vipCardGroup.add(vipCard, vipGem, vipStripe);
+
+        const musicCrystal = createMiniNote();
+        musicCrystal.position.set(-0.1, 0.26, 0.06);
+        musicCrystal.scale.setScalar(0.95);
+
+        const artChip = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), sharedMats.glowCyan);
+        artChip.position.set(0.1, 0.28, 0.05);
+
+        showcase.add(
+          podBase, podGlowRing, glassDome, podRoof, podTopRing, podFinial,
+          vipCardGroup, musicCrystal, artChip
+        );
+        root.add(showcase);
+        animItems.push({ obj: podFinial, type: 'spin-float', baseY: 0.65, speed: 1.6 });
+        animItems.push({ obj: vipCardGroup, type: 'spin-float', baseY: 0.33, speed: 1.9 });
+        animItems.push({ obj: artChip, type: 'y-spin', speed: -2.2 });
 
         const portalGroup = new THREE.Group();
         portalGroup.position.set(0.24, 0.08, -0.1);
@@ -2386,7 +2609,7 @@
 
         const vortexDisc = new THREE.Mesh(
           new THREE.CircleGeometry(0.24, 24),
-          new THREE.MeshBasicMaterial({ color: 0xc8b6ff, transparent: true, opacity: 0.74, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: 0xc8b6ff, transparent: true, opacity: 0.76, side: THREE.DoubleSide })
         );
         vortexDisc.position.y = 0.34;
 
@@ -2394,38 +2617,55 @@
         vortexRing.position.set(0, 0.34, 0.01);
 
         const giftBox = new THREE.Group();
-        giftBox.position.set(0, 0.88, 0.08);
-        const boxCube = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), sharedMats.crystalPink);
-        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.15), sharedMats.gold);
-        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.15, 0.15), sharedMats.gold);
-        const bowTop = createCrownStar(0.055, sharedMats.glowCream);
-        bowTop.position.y = 0.11;
+        giftBox.position.set(0, 0.89, 0.08);
+        const boxCube = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.145, 0.145), sharedMats.crystalPink);
+        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.028, 0.155), sharedMats.gold);
+        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.155, 0.155), sharedMats.gold);
+        const bowTop = createCrownStar(0.058, sharedMats.glowCream);
+        bowTop.position.y = 0.115;
         giftBox.add(boxCube, ribbon1, ribbon2, bowTop);
 
         portalGroup.add(portalBase, outerArch, innerArch, vortexDisc, vortexRing, giftBox);
         root.add(portalGroup);
 
-        animItems.push({ obj: giftBox, type: 'spin-float', baseY: 0.88, speed: 1.8 });
+        animItems.push({ obj: giftBox, type: 'spin-float', baseY: 0.89, speed: 1.8 });
         animItems.push({ obj: vortexRing, type: 'tilt-spin', speed: -2.2 });
+
       } else if (data.id === 'weimeng-discord') {
-        const loungeBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.8, 0.07, 30), sharedMats.marble);
+        addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowCyan);
+
+        const loungeBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.82, 0.07, 34), sharedMats.marble);
         loungeBase1.position.y = 0.035;
-        const loungeBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.05, 30), sharedMats.crystalLavender);
+        const loungeBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.64, 0.05, 34), sharedMats.crystalLavender);
         loungeBase2.position.y = 0.095;
-        const loungeRing = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.015, 8, 34), sharedMats.glowCyan);
+        const loungeRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.015, 8, 36), sharedMats.glowCyan);
         loungeRing.rotation.x = Math.PI / 2;
         loungeRing.position.y = 0.07;
         root.add(loungeBase1, loungeBase2, loungeRing);
 
         for (let s = 0; s < 4; s++) {
           const sAng = (s / 4) * Math.PI * 2 + Math.PI / 4;
-          const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.085, 14), sharedMats.softCream);
-          seat.position.set(Math.cos(sAng) * 0.47, 0.152, Math.sin(sAng) * 0.47);
-          const seatGlow = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.009, 8, 18), sharedMats.glowPink);
+          const sx = Math.cos(sAng) * 0.47;
+          const sz = Math.sin(sAng) * 0.47;
+          const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.085, 16), sharedMats.softCream);
+          seat.position.set(sx, 0.152, sz);
+          const seatGlow = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.009, 8, 18), sharedMats.glowPink);
           seatGlow.rotation.x = Math.PI / 2;
-          seatGlow.position.set(Math.cos(sAng) * 0.47, 0.195, Math.sin(sAng) * 0.47);
-          root.add(seat, seatGlow);
+          seatGlow.position.set(sx, 0.195, sz);
+
+          const backrest = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), sharedMats.roseGold);
+          backrest.scale.set(1.1, 0.95, 0.65);
+          backrest.position.set(Math.cos(sAng) * 0.53, 0.21, Math.sin(sAng) * 0.53);
+          backrest.lookAt(0, 0.21, 0);
+
+          root.add(seat, seatGlow, backrest);
         }
+
+        const dLamp1 = createStarLampPost(0.34, sharedMats.glowPink);
+        dLamp1.position.set(-0.62, 0.07, 0);
+        const dLamp2 = createStarLampPost(0.34, sharedMats.glowCyan);
+        dLamp2.position.set(0.62, 0.07, 0);
+        root.add(dLamp1, dLamp2);
 
         const hubPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.235, 0.27, 20), sharedMats.softCream);
         hubPillar.position.y = 0.23;
@@ -2435,10 +2675,10 @@
         root.add(hubPillar, hubCap);
 
         const bubbleGroup = new THREE.Group();
-        bubbleGroup.position.set(0, 0.69, 0);
+        bubbleGroup.position.set(0, 0.7, 0);
 
         const bubblePill = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.21, 0.25, 12, 22),
+          new THREE.CapsuleGeometry(0.215, 0.25, 12, 22),
           sharedMats.crystalLavender
         );
         bubblePill.rotation.z = Math.PI / 2;
@@ -2451,16 +2691,16 @@
         bubbleTail.rotation.z = Math.PI * 0.85;
 
         const headphoneBand = new THREE.Mesh(
-          new THREE.TorusGeometry(0.29, 0.017, 8, 26, Math.PI),
+          new THREE.TorusGeometry(0.295, 0.017, 8, 26, Math.PI),
           sharedMats.gold
         );
         headphoneBand.position.y = 0.04;
 
-        [-0.3, 0.3].forEach((hx) => {
-          const earPad = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.048, 14), sharedMats.roseGold);
+        [-0.305, 0.305].forEach((hx) => {
+          const earPad = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.048, 14), sharedMats.roseGold);
           earPad.rotation.z = Math.PI / 2;
           earPad.position.set(hx, 0.03, 0);
-          const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.008, 8, 18), sharedMats.glowCream);
+          const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.008, 8, 18), sharedMats.glowCream);
           earRing.rotation.y = Math.PI / 2;
           earRing.position.set(hx + (hx < 0 ? -0.024 : 0.024), 0.03, 0);
           bubbleGroup.add(earPad, earRing);
@@ -2471,29 +2711,29 @@
             new THREE.SphereGeometry(0.036, 12, 12),
             dIdx === 1 ? sharedMats.glowCream : sharedMats.glowCyan
           );
-          dot.position.set(dx, 0, 0.21);
+          dot.position.set(dx, 0, 0.215);
           bubbleGroup.add(dot);
         });
 
         bubbleGroup.add(bubblePill, bubbleTail, headphoneBand);
         root.add(bubbleGroup);
-        animItems.push({ obj: bubbleGroup, type: 'spin-float', baseY: 0.69, speed: 1.5 });
+        animItems.push({ obj: bubbleGroup, type: 'spin-float', baseY: 0.7, speed: 1.5 });
 
         const miniBubble1 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 14), sharedMats.crystalBlue);
-        miniBubble1.position.set(-0.39, 0.96, 0.12);
+        miniBubble1.position.set(-0.4, 0.97, 0.12);
         const miniBubble2 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 14), sharedMats.crystalPink);
-        miniBubble2.position.set(0.41, 0.9, -0.08);
-        const topCrownRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.013, 8, 28), sharedMats.gold);
+        miniBubble2.position.set(0.42, 0.91, -0.08);
+        const topCrownRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.013, 8, 28), sharedMats.gold);
         topCrownRing.rotation.x = Math.PI / 2.6;
-        topCrownRing.position.set(0, 1.06, 0);
-        const crownStar = createCrownStar(0.07, sharedMats.glowCream);
-        crownStar.position.set(0, 1.18, 0);
+        topCrownRing.position.set(0, 1.07, 0);
+        const crownStar = createMiniHeartJewel(0.28, sharedMats.glowPink);
+        crownStar.position.set(0, 1.2, 0);
 
         root.add(miniBubble1, miniBubble2, topCrownRing, crownStar);
-        animItems.push({ obj: miniBubble1, type: 'spin-float', baseY: 0.96, speed: -2.1 });
-        animItems.push({ obj: miniBubble2, type: 'spin-float', baseY: 0.9, speed: 2.3 });
+        animItems.push({ obj: miniBubble1, type: 'spin-float', baseY: 0.97, speed: -2.1 });
+        animItems.push({ obj: miniBubble2, type: 'spin-float', baseY: 0.91, speed: 2.3 });
         animItems.push({ obj: topCrownRing, type: 'tilt-spin', speed: 1.4 });
-        animItems.push({ obj: crownStar, type: 'spin-float', baseY: 1.18, speed: 2.0 });
+        animItems.push({ obj: crownStar, type: 'spin-float', baseY: 1.2, speed: 2.0 });
       }
 
       root.userData.animItems = animItems;
@@ -2555,7 +2795,6 @@
     });
     navButtonsContainer.appendChild(wishBtn);
 
-    // 南極點隱藏彩蛋：超美味經典草莓鮮奶油蛋糕（清楚蛋糕分層＋大顆飽滿草莓＋翠綠葉片＋蓬鬆奶油）
     const cakeGroup = new THREE.Group();
     const cakePos = latLonToVector3(-82, 0, PLANET_RADIUS * 0.985);
     cakeGroup.position.copy(cakePos);
@@ -2565,7 +2804,6 @@
     const cakeModel = new THREE.Group();
     cakeModel.scale.setScalar(1.42);
 
-    // 1. 簡潔白瓷盤與玫瑰金邊框
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.37, 0.032, 32), sharedMats.marble);
     plate.position.y = 0.016;
     const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.012, 10, 36), sharedMats.roseGold);
@@ -2573,7 +2811,6 @@
     plateRim.position.y = 0.032;
     cakeModel.add(plate, plateRim);
 
-    // 2. 明確可辨識的「蛋糕」本體：金黃海綿蛋糕層＋中間草莓夾心層＋頂層純白鮮奶油抹面
     const spongeCakeMat = new THREE.MeshStandardMaterial({
       color: 0xf6c97e,
       roughness: 0.62,
@@ -2590,25 +2827,20 @@
       metalness: 0.04
     });
 
-    // 下層金黃海綿蛋糕
     const bottomSponge = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.345, 0.11, 32), spongeCakeMat);
     bottomSponge.position.y = 0.087;
 
-    // 中間草莓果醬/切片夾心層（一眼看出是夾心蛋糕）
     const middleFilling = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.342, 0.026, 32), berryFillingMat);
     middleFilling.position.y = 0.155;
 
-    // 上層金黃海綿蛋糕
     const topSponge = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.34, 0.105, 32), spongeCakeMat);
     topSponge.position.y = 0.22;
 
-    // 蛋糕頂部鮮奶油抹面
     const topCreamCap = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.344, 0.032, 32), creamIcingMat);
     topCreamCap.position.y = 0.285;
 
     cakeModel.add(bottomSponge, middleFilling, topSponge, topCreamCap);
 
-    // 蛋糕頂緣一圈乾淨蓬鬆的鮮奶油擠花
     for (let i = 0; i < 10; i++) {
       const ang = (i / 10) * Math.PI * 2;
       const puff = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 14), creamIcingMat);
@@ -2617,7 +2849,6 @@
       cakeModel.add(puff);
     }
 
-    // 3. 輔助建立「一看就是大顆草莓」的立體草莓（水滴錐圓形果身＋五片翠綠小葉冠＋小籽點）
     const bigBerryMat = new THREE.MeshStandardMaterial({
       color: 0xff2a55,
       emissive: 0xc9184a,
@@ -2634,7 +2865,6 @@
     function createPlumpStrawberry(scale = 1) {
       const berryGroup = new THREE.Group();
 
-      // 草莓果身：用 LatheGeometry 做出上方圓肩、下方微尖收斂的真實草莓輪廓
       const pts = [
         new THREE.Vector2(0.001, 0.0),
         new THREE.Vector2(0.042 * scale, 0.025 * scale),
@@ -2647,7 +2877,6 @@
       const body = new THREE.Mesh(bodyGeo, bigBerryMat);
       berryGroup.add(body);
 
-      // 頂部翠綠葉冠（5 片向外展開的小葉片）
       const crownGroup = new THREE.Group();
       crownGroup.position.y = 0.17 * scale;
       for (let lf = 0; lf < 5; lf++) {
@@ -2668,7 +2897,6 @@
       }
       berryGroup.add(crownGroup);
 
-      // 草莓表面小籽點（分兩圈排列，增加真實果感）
       const seedGeo = new THREE.SphereGeometry(0.0055 * scale, 6, 6);
       [0.068, 0.115].forEach((hRatio, ringIdx) => {
         const count = ringIdx === 0 ? 6 : 7;
@@ -2688,7 +2916,6 @@
       return berryGroup;
     }
 
-    // 4. 蛋糕頂端放上 5 顆醒目大顆草莓（中央一顆主草莓＋周圍 4 顆大草莓）
     const centerBigBerry = createPlumpStrawberry(1.18);
     centerBigBerry.position.set(0, 0.3, 0);
     cakeModel.add(centerBigBerry);
@@ -3084,8 +3311,29 @@
       modal.classList.remove('open');
       controls.autoRotate = true;
       controls.autoRotateSpeed = 0.55;
+
+      // 取得目前相機相對於星球中心的方向，保留原本面向的角度（不甩回星球另一面）
+      const currentDir = camera.position.clone().sub(controls.target);
+      if (currentDir.lengthSq() < 0.001) {
+        currentDir.copy(DEFAULT_CAM_POS);
+      } else {
+        currentDir.normalize();
+      }
+
+      // 若剛好在極點正上方或正下方，稍微加上一點水平分量避免旋轉軸死鎖
+      if (Math.hypot(currentDir.x, currentDir.z) < 0.15) {
+        currentDir.x += 0.25;
+        currentDir.normalize();
+      }
+
+      // 限制垂直仰角在柔和範圍內，維持水平方向不變，只把距離拉遠回全景視距
+      currentDir.y = THREE.MathUtils.clamp(currentDir.y, -0.45, 0.55);
+      currentDir.normalize();
+
+      const overviewDist = DEFAULT_CAM_POS.length();
       targetControlsTarget = new THREE.Vector3(0, 0, 0);
-      targetCameraPos = DEFAULT_CAM_POS.clone();
+      targetCameraPos = currentDir.multiplyScalar(overviewDist);
+
       landmarkObjects.forEach((item) => item.btn.classList.remove('active'));
     }
 
