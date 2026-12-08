@@ -816,6 +816,15 @@
   </script>
 
   <script type="module">
+    document.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -1009,8 +1018,8 @@
         id: 'happiness-market',
         shortName: '🛍️ 數位補給站',
         tag: '會員方案・數位特典・星際傳送門',
-        title: '星光數位補給站',
-        desc: '想收藏崴孟的專屬數位驚喜嗎？這裡集結了會員方案與數位特典，也是連通地球商店的星際傳送門，隨時歡迎來逛逛、為自己補充滿滿的幸福能量 ✨',
+        title: '數位補給站',
+        desc: '這裡集結了會員方案、數位特典與各種幸福收藏，也是連通地球商店的星際傳送門，隨時歡迎來逛逛、為自己補充滿滿的幸福能量 ✨',
         ctaText: '逛逛崴孟的數位商店 💝',
         url: 'https://weimengmusic.rakosell.com/',
         color: 0xd4c4fb,
