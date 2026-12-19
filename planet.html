@@ -823,9 +823,6 @@
     let isMobile = checkIsMobile();
     let DEFAULT_CAM_POS = getDefaultCamPos(isMobile);
 
-    // ==========================================
-    // 0. 宇宙音樂盒音樂與互動音效引擎 (Web Audio API)
-    // ==========================================
     class CosmicMusicBox {
       constructor() {
         this.ctx = null;
@@ -1001,9 +998,9 @@
       {
         id: 'happiness-market',
         shortName: '🛍️ 數位補給站',
-        tag: '會員方案・數位特典・星際傳送門',
+        tag: '會員方案・數位特典',
         title: '數位補給站',
-        desc: '這裡集結了會員方案、數位特典與各種幸福收藏，也是連通地球商店的星際傳送門，隨時歡迎來逛逛、為自己補充滿滿的幸福能量 ✨',
+        desc: '這裡集結了會員方案、數位特典與各種幸福收藏，隨時歡迎來逛逛、為自己補充滿滿的幸福能量 ✨',
         ctaText: '逛逛崴孟的數位商店 💝',
         url: 'https://weimengmusic.rakosell.com/',
         color: 0xd4c4fb,
@@ -1118,9 +1115,6 @@
       targetControlsTarget = null;
     });
 
-    // ==========================================
-    // 場景材質、幾何體與動態資源統一管理
-    // ==========================================
     const managedTextures = [];
     const trackedGeometries = new Set();
     const trackedMaterials = new Set();
@@ -2607,6 +2601,9 @@
         animItems.push({ obj: floatingHeart, type: 'spin-float', baseY: 1.16, speed: 1.7 });
 
       } else if (data.id === 'happiness-market') {
+        // ==========================================
+        // 數位補給站：改為「星光數位藏寶館」（移除傳送門拱橋與旋渦）
+        // ==========================================
         addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowPurple);
 
         const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.08, 34), sharedMats.marble);
@@ -2625,10 +2622,15 @@
         lampRight.position.set(0.52, 0.08, 0.38);
         const sideCrystal = createCrystalCluster(sharedMats.crystalLavender, sharedMats.crystalPink, 0.85);
         sideCrystal.position.set(0.02, 0.08, 0.56);
-        root.add(lampLeft, lampRight, sideCrystal);
+        const sideFlowerL = createFlowerPatch(sharedMats.glowPink, 0.82);
+        sideFlowerL.position.set(-0.32, 0.08, 0.53);
+        const sideFlowerR = createFlowerPatch(sharedMats.glowCream, 0.82);
+        sideFlowerR.position.set(0.34, 0.08, 0.51);
+        root.add(lampLeft, lampRight, sideCrystal, sideFlowerL, sideFlowerR);
 
+        // 左側：會員特典水晶展示櫃
         const showcase = new THREE.Group();
-        showcase.position.set(-0.25, 0.08, 0.14);
+        showcase.position.set(-0.27, 0.08, 0.1);
         showcase.rotation.y = 0.25;
 
         const podBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.15, 24), sharedMats.marble);
@@ -2676,49 +2678,69 @@
         animItems.push({ obj: vipCardGroup, type: 'spin-float', baseY: 0.33, speed: 1.9 });
         animItems.push({ obj: artChip, type: 'y-spin', speed: -2.2 });
 
-        const portalGroup = new THREE.Group();
-        portalGroup.position.set(0.24, 0.08, -0.1);
-        portalGroup.rotation.y = -0.35;
+        // 右側：星光數位藏寶閣（雙層禮盒展示台＋漂浮特典核心）
+        const vaultGroup = new THREE.Group();
+        vaultGroup.position.set(0.27, 0.08, 0.04);
+        vaultGroup.rotation.y = -0.25;
 
-        const portalBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.075, 0.23), sharedMats.gold);
-        portalBase.position.y = 0.0375;
+        const vaultPlinth1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.11, 24), sharedMats.marble);
+        vaultPlinth1.position.y = 0.055;
+        const vaultPlinth2 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.09, 24), sharedMats.softCream);
+        vaultPlinth2.position.y = 0.155;
+        const vaultTrim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.013, 8, 28), sharedMats.gold);
+        vaultTrim.rotation.x = Math.PI / 2;
+        vaultTrim.position.y = 0.11;
 
-        const outerArch = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.038, 10, 30, Math.PI), sharedMats.gold);
-        outerArch.position.y = 0.35;
-        const innerArch = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.022, 8, 30, Math.PI), sharedMats.glowPink);
-        innerArch.position.y = 0.35;
+        const vaultColRing = new THREE.Group();
+        vaultColRing.position.y = 0.31;
+        for (let p = 0; p < 6; p++) {
+          const pAng = (p / 6) * Math.PI * 2;
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.26, 10), sharedMats.roseGold);
+          col.position.set(Math.cos(pAng) * 0.21, 0, Math.sin(pAng) * 0.21);
+          const cap = new THREE.Mesh(SCENE_RESOURCES.geos.octaSmall, p % 2 === 0 ? sharedMats.gold : sharedMats.glowCyan);
+          cap.position.set(Math.cos(pAng) * 0.21, 0.155, Math.sin(pAng) * 0.21);
+          vaultColRing.add(col, cap);
+        }
 
-        [-0.28, 0.28].forEach((ax) => {
-          const archCol = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.35, 10), sharedMats.marble);
-          archCol.position.set(ax, 0.195, 0);
-          const archCap = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), sharedMats.glowCream);
-          archCap.position.set(ax, 0.375, 0);
-          portalGroup.add(archCol, archCap);
-        });
-
-        const vortexDisc = new THREE.Mesh(
-          new THREE.CircleGeometry(0.24, 24),
-          new THREE.MeshBasicMaterial({ color: 0xc8b6ff, transparent: true, opacity: 0.76, side: THREE.DoubleSide })
-        );
-        vortexDisc.position.y = 0.34;
-
-        const vortexRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.013, 8, 24), sharedMats.glowCyan);
-        vortexRing.position.set(0, 0.34, 0.01);
+        const vaultCanopy = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.16, 8), sharedMats.crystalLavender);
+        vaultCanopy.position.y = 0.52;
+        const vaultCrownHalo = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.011, 8, 24), sharedMats.glowPink);
+        vaultCrownHalo.rotation.x = Math.PI / 2.4;
+        vaultCrownHalo.position.y = 0.72;
 
         const giftBox = new THREE.Group();
-        giftBox.position.set(0, 0.89, 0.08);
-        const boxCube = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.145, 0.145), sharedMats.crystalPink);
-        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.028, 0.155), sharedMats.gold);
-        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.155, 0.155), sharedMats.gold);
-        const bowTop = createCrownStar(0.058, sharedMats.glowCream);
-        bowTop.position.y = 0.115;
+        giftBox.position.set(0, 0.36, 0);
+        const boxCube = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.145, 0.16), sharedMats.crystalPink);
+        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.172, 0.028, 0.172), sharedMats.gold);
+        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.172, 0.172), sharedMats.gold);
+        const bowTop = createCrownStar(0.062, sharedMats.glowCream);
+        bowTop.position.y = 0.125;
         giftBox.add(boxCube, ribbon1, ribbon2, bowTop);
 
-        portalGroup.add(portalBase, outerArch, innerArch, vortexDisc, vortexRing, giftBox);
-        root.add(portalGroup);
+        const orbOrbit = new THREE.Group();
+        orbOrbit.position.set(0, 0.72, 0);
+        for (let o = 0; o < 3; o++) {
+          const oAng = (o / 3) * Math.PI * 2;
+          const orb = new THREE.Mesh(
+            SCENE_RESOURCES.geos.octaSmall,
+            o === 0 ? sharedMats.glowPink : (o === 1 ? sharedMats.glowCyan : sharedMats.glowCream)
+          );
+          orb.position.set(Math.cos(oAng) * 0.23, 0, Math.sin(oAng) * 0.23);
+          orbOrbit.add(orb);
+        }
 
-        animItems.push({ obj: giftBox, type: 'spin-float', baseY: 0.89, speed: 1.8 });
-        animItems.push({ obj: vortexRing, type: 'tilt-spin', speed: -2.2 });
+        const vaultHeart = createMiniHeartJewel(0.24, sharedMats.glowCream);
+        vaultHeart.position.set(0, 0.72, 0);
+
+        vaultGroup.add(
+          vaultPlinth1, vaultPlinth2, vaultTrim, vaultColRing,
+          vaultCanopy, vaultCrownHalo, giftBox, orbOrbit, vaultHeart
+        );
+        root.add(vaultGroup);
+
+        animItems.push({ obj: giftBox, type: 'spin-float', baseY: 0.36, speed: 1.5 });
+        animItems.push({ obj: orbOrbit, type: 'y-spin', speed: -1.8 });
+        animItems.push({ obj: vaultHeart, type: 'spin-float', baseY: 0.72, speed: 2.1 });
 
       } else if (data.id === 'weimeng-discord') {
         addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowCyan);
@@ -3052,8 +3074,145 @@
     planetGroup.add(cakeGroup);
 
     // ==========================================
-    // 7. 宇宙背景星塵、流星雨、心願星燈、柔和星光光環與唯美愛心粒子池
+    // 隱藏彩蛋：通往地球的星光傳送門（北極附近，無按鈕）
     // ==========================================
+    const earthPortalGroup = new THREE.Group();
+    const portalPos = latLonToVector3(80, -120, PLANET_RADIUS * 0.985);
+    earthPortalGroup.position.copy(portalPos);
+    earthPortalGroup.lookAt(0, 0, 0);
+    earthPortalGroup.rotateX(-Math.PI / 2);
+
+    const portalModel = new THREE.Group();
+    portalModel.scale.setScalar(1.22);
+
+    addMagicBaseAura(portalModel, 0.78, 0.52, sharedMats.glowCyan);
+    const epBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.06, 32), sharedMats.marble);
+    epBase1.position.y = 0.03;
+    const epBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.54, 0.055, 32), sharedMats.softCream);
+    epBase2.position.y = 0.085;
+    const epBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.014, 10, 36), sharedMats.gold);
+    epBaseRing.rotation.x = Math.PI / 2;
+    epBaseRing.position.y = 0.112;
+    portalModel.add(epBase1, epBase2, epBaseRing);
+
+    [-0.36, 0.36].forEach((px) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.56, 14), sharedMats.marble);
+      col.position.set(px, 0.39, 0);
+      const colGoldTop = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.011, 8, 18), sharedMats.gold);
+      colGoldTop.rotation.x = Math.PI / 2;
+      colGoldTop.position.set(px, 0.66, 0);
+      const lamp = createStarLampPost(0.24, sharedMats.glowCyan);
+      lamp.position.set(px * 1.32, 0.11, 0.18);
+      portalModel.add(col, colGoldTop, lamp);
+    });
+
+    const epOuterArch = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.044, 12, 36, Math.PI), sharedMats.roseGold);
+    epOuterArch.position.set(0, 0.66, 0);
+    const epInnerArch = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.018, 10, 32, Math.PI), sharedMats.gold);
+    epInnerArch.position.set(0, 0.66, 0);
+    const epCrownStar = createCrownStar(0.095, sharedMats.glowCream);
+    epCrownStar.position.set(0, 1.12, 0);
+    const epCrownHalo = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.01, 8, 28), sharedMats.glowCyan);
+    epCrownHalo.rotation.x = Math.PI / 2.2;
+    epCrownHalo.position.set(0, 1.12, 0);
+    portalModel.add(epOuterArch, epInnerArch, epCrownStar, epCrownHalo);
+
+    const epVortexGroup = new THREE.Group();
+    epVortexGroup.position.set(0, 0.48, -0.04);
+
+    const epVortexDiscMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.18,
+      side: THREE.DoubleSide
+    });
+    const epVortexDisc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32), epVortexDiscMat);
+
+    const epVortexRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 8, 28), sharedMats.glowCyan);
+    const epVortexRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.01, 8, 24), sharedMats.glowCream);
+
+    const miniEarth = new THREE.Group();
+    const earthOcean = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 20, 20),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        roughness: 0.35
+      })
+    );
+    miniEarth.add(earthOcean);
+
+    const landMat = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, roughness: 0.55 });
+    [
+      [0.06, 0.07, 0.13, 0.055],
+      [-0.08, -0.03, 0.125, 0.062],
+      [0.02, -0.09, -0.11, 0.048],
+      [-0.04, 0.09, -0.11, 0.052]
+    ].forEach(([lx, ly, lz, r]) => {
+      const land = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), landMat);
+      land.scale.set(1.2, 0.9, 0.55);
+      land.position.set(lx, ly, lz);
+      land.lookAt(0, 0, 0);
+      miniEarth.add(land);
+    });
+
+    const earthOrbitRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.23, 0.008, 8, 28),
+      sharedMats.glowCream
+    );
+    earthOrbitRing.rotation.x = Math.PI / 2.6;
+    miniEarth.add(earthOrbitRing);
+    miniEarth.scale.setScalar(0.01);
+    epVortexGroup.add(epVortexDisc, epVortexRing1, epVortexRing2, miniEarth);
+    portalModel.add(epVortexGroup);
+
+    const doorMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf0e7ff,
+      emissive: 0x7c3aed,
+      emissiveIntensity: 0.16,
+      roughness: 0.18,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.86
+    });
+
+    const doorLeftPivot = new THREE.Group();
+    doorLeftPivot.position.set(-0.31, 0.11, 0.03);
+    const doorLeftPanel = new THREE.Mesh(new THREE.BoxGeometry(0.305, 0.56, 0.032), doorMat);
+    doorLeftPanel.position.set(0.1525, 0.28, 0);
+    const doorLeftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.56, 0.04), sharedMats.gold);
+    doorLeftTrim.position.set(0.295, 0.28, 0);
+    const doorLeftKnob = createMiniHeartJewel(0.14, sharedMats.glowPink);
+    doorLeftKnob.position.set(0.245, 0.28, 0.035);
+    doorLeftPivot.add(doorLeftPanel, doorLeftTrim, doorLeftKnob);
+
+    const doorRightPivot = new THREE.Group();
+    doorRightPivot.position.set(0.31, 0.11, 0.03);
+    const doorRightPanel = new THREE.Mesh(new THREE.BoxGeometry(0.305, 0.56, 0.032), doorMat);
+    doorRightPanel.position.set(-0.1525, 0.28, 0);
+    const doorRightTrim = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.56, 0.04), sharedMats.gold);
+    doorRightTrim.position.set(-0.295, 0.28, 0);
+    const doorRightKnob = createMiniHeartJewel(0.14, sharedMats.glowPink);
+    doorRightKnob.position.set(-0.245, 0.28, 0.035);
+    doorRightPivot.add(doorRightPanel, doorRightTrim, doorRightKnob);
+
+    portalModel.add(doorLeftPivot, doorRightPivot);
+    earthPortalGroup.add(portalModel);
+
+    const earthPortalHit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.92, 12, 12),
+      sharedMats.invisibleHit
+    );
+    earthPortalHit.position.y = 0.55;
+    earthPortalHit.userData = { isEarthPortal: true };
+    earthPortalGroup.add(earthPortalHit);
+    clickableObjects.push(earthPortalHit);
+    planetGroup.add(earthPortalGroup);
+
+    let earthPortalIsOpen = false;
+    let earthPortalOpenProgress = 0;
+
     const starsCount = isMobile ? 650 : 1500;
     const starsGeo = new THREE.BufferGeometry();
     const starsPos = new Float32Array(starsCount * 3);
@@ -3704,6 +3863,19 @@
           showToast('🍓 發現隱藏草莓蛋糕彩蛋！願你今天也像崴孟一樣幸福～', 'theme-cake');
           triggerHeartBurst(eggWorldPos, 14);
           spawnBlissHalo(eggWorldPos, 0xf4a7bd);
+        } else if (hit.userData.isEarthPortal) {
+          const epWorldPos = new THREE.Vector3();
+          hit.getWorldPosition(epWorldPos);
+          earthPortalIsOpen = !earthPortalIsOpen;
+          // if (earthPortalIsOpen) {
+          //   musicBox.playChime([523.25, 659.25, 783.99, 1046.5, 1318.5]);
+          //   showToast('🌍 哇！你發現了通往地球的傳送門～星門已緩緩開啟 ✨', 'theme-meteor');
+          //   triggerHeartBurst(epWorldPos, 16);
+          //   spawnBlissHalo(epWorldPos, 0x80ffdb);
+          // } else {
+          //   musicBox.playChime([1046.5, 783.99, 523.25]);
+          //   showToast('🌌 地球傳送門已輕輕闔上，繼續在崴孟星球探索吧～');
+          // }
         } else if (hit.userData.landmarkData) {
           focusOnLandmark(hit.userData.landmarkData, hit.userData.parentGroup);
         }
@@ -3812,6 +3984,22 @@
       }
 
       outerSmileStar.position.y = 1.8 + Math.cos(elapsed * 2.1) * 0.14;
+
+      const epTarget = earthPortalIsOpen ? 1 : 0;
+      earthPortalOpenProgress += (epTarget - earthPortalOpenProgress) * 0.08;
+      doorLeftPivot.rotation.y = -earthPortalOpenProgress * Math.PI * 0.72;
+      doorRightPivot.rotation.y = earthPortalOpenProgress * Math.PI * 0.72;
+      epVortexDiscMat.opacity = 0.16 + earthPortalOpenProgress * 0.62;
+      epVortexRing1.rotation.z = elapsed * (1.2 + earthPortalOpenProgress * 2.5);
+      epVortexRing2.rotation.z = -elapsed * (1.8 + earthPortalOpenProgress * 3.0);
+      epCrownStar.rotation.y = elapsed * 1.8;
+      epCrownStar.position.y = 1.12 + Math.sin(elapsed * 2.4) * 0.03;
+      epCrownHalo.rotation.z = elapsed * 1.2;
+      const earthScale = Math.max(0.001, earthPortalOpenProgress * 1.08);
+      miniEarth.scale.setScalar(earthScale);
+      miniEarth.position.z = 0.05 + earthPortalOpenProgress * 0.22;
+      miniEarth.rotation.y = elapsed * 1.1;
+
       starsMat.opacity = 0.72 + Math.sin(elapsed * 1.6) * 0.12;
 
       for (let t = 0; t < crystalTrees.length; t++) {
