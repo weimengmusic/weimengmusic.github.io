@@ -1056,6 +1056,18 @@
         color: 0xc2b4f2,
         lat: 5,
         lon: -112
+      },
+      {
+        id: 'story-center',
+        shortName: '📚 星球故事館',
+        tag: '角色故事集｜溫柔日常與冒險',
+        title: '崴孟星球故事館',
+        desc: '收藏每個小角色的溫柔日常與冒險故事，像是搭乘粉紅色小火箭意外降落的「幸福厚唇寶」等可愛角色的故事，都在這裡等著你翻閱 ✨',
+        ctaText: '進入星球故事館 📚',
+        url: 'story_center.html',
+        color: 0xffe28a,
+        lat: 28,
+        lon: 145
       }
     ];
 
@@ -2845,6 +2857,99 @@
         animItems.push({ obj: miniBubble2, type: 'spin-float', baseY: 0.91, speed: 2.3 });
         animItems.push({ obj: topCrownRing, type: 'tilt-spin', speed: 1.4 });
         animItems.push({ obj: crownStar, type: 'spin-float', baseY: 1.2, speed: 2.0 });
+      }else if (data.id === 'story-center') {
+        addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowCream);
+
+        // 故事館圓形底座與台階
+        const libBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.83, 0.07, 34), sharedMats.marble);
+        libBase1.position.y = 0.035;
+        const libBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 34), sharedMats.softCream);
+        libBase2.position.y = 0.1;
+        const libRim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.015, 10, 36), sharedMats.gold);
+        libRim.rotation.x = Math.PI / 2;
+        libRim.position.y = 0.13;
+        root.add(libBase1, libBase2, libRim);
+
+        // 周圍裝飾：星光路燈與花叢
+        const libLampL = createStarLampPost(0.32, sharedMats.glowCream);
+        libLampL.position.set(-0.52, 0.1, 0.36);
+        const libLampR = createStarLampPost(0.32, sharedMats.glowPink);
+        libLampR.position.set(0.52, 0.1, 0.36);
+        const libFlowerL = createFlowerPatch(sharedMats.glowPink, 0.85);
+        libFlowerL.position.set(-0.34, 0.1, 0.48);
+        const libFlowerR = createFlowerPatch(sharedMats.glowCream, 0.85);
+        libFlowerR.position.set(0.34, 0.1, 0.48);
+        root.add(libLampL, libLampR, libFlowerL, libFlowerR);
+
+        // 主建築：溫馨圓頂故事屋
+        const hallBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.34, 24), sharedMats.marble);
+        hallBody.position.set(0, 0.3, -0.04);
+        const hallBelt = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.014, 8, 28), sharedMats.roseGold);
+        hallBelt.rotation.x = Math.PI / 2;
+        hallBelt.position.set(0, 0.45, -0.04);
+
+        // 暖黃色發光拱門與窗戶
+        const libDoor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.04), sharedMats.glowCream);
+        libDoor.position.set(0, 0.24, 0.36);
+        const libDoorArch = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 16, Math.PI), sharedMats.gold);
+        libDoorArch.position.set(0, 0.35, 0.37);
+
+        [-0.22, 0.22].forEach((wx) => {
+          const win = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), sharedMats.glowCream);
+          win.position.set(wx, 0.32, 0.345);
+          win.rotation.y = wx < 0 ? -0.48 : 0.48;
+          root.add(win);
+        });
+
+        // 粉紫水晶圓頂屋頂
+        const domeRoof = new THREE.Mesh(
+          new THREE.SphereGeometry(0.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+          sharedMats.crystalLavender
+        );
+        domeRoof.position.set(0, 0.45, -0.04);
+        const domeRim = new THREE.Mesh(new THREE.TorusGeometry(0.405, 0.018, 10, 32), sharedMats.gold);
+        domeRim.rotation.x = Math.PI / 2;
+        domeRim.position.set(0, 0.45, -0.04);
+
+        root.add(hallBody, hallBelt, libDoor, libDoorArch, domeRoof, domeRim);
+
+        // 屋頂上方：漂浮打開的發光故事書
+        const bookGroup = new THREE.Group();
+        bookGroup.position.set(0, 1.02, -0.04);
+        bookGroup.rotation.x = 0.28;
+
+        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 10), sharedMats.gold);
+        spine.rotation.x = Math.PI / 2;
+
+        const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.022, 0.26), sharedMats.glowCream);
+        leftPage.position.set(-0.11, 0.03, 0);
+        leftPage.rotation.z = -0.26;
+        const leftCover = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.016, 0.28), sharedMats.strawberryRed);
+        leftCover.position.set(-0.115, 0.012, 0);
+        leftCover.rotation.z = -0.26;
+
+        const rightPage = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.022, 0.26), sharedMats.glowCream);
+        rightPage.position.set(0.11, 0.03, 0);
+        rightPage.rotation.z = 0.26;
+        const rightCover = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.016, 0.28), sharedMats.strawberryRed);
+        rightCover.position.set(0.115, 0.012, 0);
+        rightCover.rotation.z = 0.26;
+
+        const bookStar = createCrownStar(0.075, sharedMats.glowCream);
+        bookStar.position.set(0, 0.2, 0);
+
+        bookGroup.add(spine, leftPage, leftCover, rightPage, rightCover, bookStar);
+        root.add(bookGroup);
+
+        // 環繞書本的星光小軌道
+        const storyHalo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.011, 8, 28), sharedMats.glowPink);
+        storyHalo.rotation.x = Math.PI / 2.3;
+        storyHalo.position.set(0, 1.04, -0.04);
+        root.add(storyHalo);
+
+        animItems.push({ obj: bookGroup, type: 'spin-float', baseY: 1.02, speed: 1.25 });
+        animItems.push({ obj: bookStar, type: 'y-spin', speed: -2.2 });
+        animItems.push({ obj: storyHalo, type: 'tilt-spin', speed: 1.4 })
       }
 
       root.userData.animItems = animItems;

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>📚 崴孟星球故事館｜角色故事集</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #1e2240;
+      --bg-mid: #2c2d58;
+      --bg-soft: #3d3566;
+      --cream: #fff9f2;
+      --pink-rocket: #f48fa4;
+      --pink-soft: #ffd1dc;
+      --warm-yellow: #ffe28a;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background: linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 50%, var(--bg-soft) 100%);
+      color: var(--cream);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: pan-y;
+    }
+
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 9999px;
+      background: #fff9e6;
+      opacity: 0.3;
+    }
+
+    .glass-card {
+      background: rgba(255, 250, 244, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 226, 232, 0.22);
+      box-shadow: 0 14px 34px rgba(12, 10, 32, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .character-frame {
+      background: radial-gradient(circle at 50% 35%, #fffdf8 0%, #fff1f3 75%, #ffe3ea 100%);
+      border: 4px solid rgba(255, 249, 242, 0.92);
+      box-shadow: 0 14px 30px rgba(17, 13, 40, 0.35), 0 0 0 5px rgba(244, 143, 164, 0.2);
+    }
+
+    .character-float {
+      animation: softFloat 4.5s ease-in-out infinite;
+    }
+
+    @keyframes softFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1deg); }
+    }
+
+    .crash-landing {
+      animation: crashBounce 0.85s cubic-bezier(0.28, 0.84, 0.42, 1) forwards !important;
+    }
+
+    @keyframes crashBounce {
+      0% { transform: translateY(-38px) rotate(-12deg) scale(0.95); }
+      32% { transform: translateY(8px) rotate(5deg) scale(1.05, 0.93); }
+      54% { transform: translateY(-12px) rotate(-3deg) scale(0.98, 1.03); }
+      74% { transform: translateY(4px) rotate(1deg) scale(1.02, 0.98); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    .whoosh-bubble {
+      animation: bubblePop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes bubblePop {
+      0% { opacity: 0; transform: scale(0.45) translateY(12px) rotate(-6deg); }
+      100% { opacity: 1; transform: scale(1) translateY(0) rotate(-3deg); }
+    }
+
+    .chapter-enter {
+      animation: fadeSlideIn 0.32s ease-out forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #particle-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      font-size: 1.5rem;
+      user-select: none;
+      will-change: transform, opacity;
+      animation: particleFly var(--p-dur, 1.3s) ease-out forwards;
+    }
+
+    @keyframes particleFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.65) rotate(0deg); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -140px))) scale(1.2) rotate(var(--rot, 24deg)); }
+    }
+
+    .btn-warm {
+      background: linear-gradient(135deg, #ff9ab0 0%, #f47c99 100%);
+      color: #fffdf9;
+      box-shadow: 0 6px 18px rgba(244, 124, 153, 0.35);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .btn-warm:active { transform: scale(0.96); filter: brightness(1.05); }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(26, 28, 56, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(255, 226, 232, 0.18);
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .main-safe-bottom {
+      padding-bottom: calc(6.2rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="relative flex flex-col">
+
+  <div class="starfield" id="starfield" aria-hidden="true"></div>
+  <div id="particle-layer" aria-hidden="true"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="relative z-10 w-full max-w-3xl mx-auto px-5 pt-4 pb-2 sm:pt-6">
+    <div class="flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <button
+          id="back-to-shelf-btn"
+          type="button"
+          onclick="showShelf()"
+          class="hidden shrink-0 min-h-[34px] inline-flex items-center gap-1 text-xs font-bold text-[#ffe28a] bg-white/12 hover:bg-white/20 border border-white/20 rounded-full px-3 py-1 transition cursor-pointer"
+        >
+          ← 書架
+        </button>
+        <h1 id="header-title" class="text-base sm:text-lg font-bold tracking-wide text-[#fff9f2] truncate">
+          📚 崴孟星球故事館
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          href="https://weimengmusic.com/"
+          rel="noopener noreferrer"
+          class="min-h-[34px] inline-flex items-center text-xs font-bold text-[#fff9f2] bg-white/12 hover:bg-white/20 border border-white/20 rounded-full px-3 py-1 transition"
+        >
+          回到首頁
+        </a>
+        <span id="chapter-badge" class="hidden text-xs font-medium text-[#ffe28a] bg-white/10 border border-white/15 rounded-full px-3 py-1">
+          封面
+        </span>
+      </div>
+    </div>
+
+    <!-- 閱讀進度條（僅閱讀模式顯示） -->
+    <div id="reader-progress-wrap" class="hidden h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+      <div
+        id="progress-bar"
+        class="h-full rounded-full bg-gradient-to-r from-[#ff9ab0] via-[#ffe28a] to-[#ff9ab0] transition-all duration-300"
+        style="width: 14.28%;"
+      ></div>
+    </div>
+  </header>
+
+  <!-- 視圖 1：故事故事館書架首頁 -->
+  <section id="shelf-view" class="relative z-10 flex-1 w-full max-w-3xl mx-auto px-4 pt-2 pb-12 sm:px-6">
+    <div class="text-center mb-6">
+      <p class="text-sm sm:text-base text-[#ffe28a] font-medium">
+        收藏每個小角色的溫柔日常與冒險故事 ✨
+      </p>
+    </div>
+
+    <!-- 角色分類篩選按鈕 -->
+    <div id="character-filters" class="flex flex-wrap justify-center gap-2 mb-6">
+      <!-- 由 JS 動態產生 -->
+    </div>
+
+    <!-- 故事卡片列表 -->
+    <div id="story-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- 由 JS 動態產生 -->
+    </div>
+  </section>
+
+  <!-- 視圖 2：故事閱讀器 -->
+  <main
+    id="reader-view"
+    class="hidden relative z-10 flex-1 w-full max-w-2xl mx-auto px-4 pt-3 sm:px-6 sm:pt-5 main-safe-bottom flex-col justify-center"
+  >
+    <section class="glass-card rounded-[1.8rem] px-5 py-6 sm:px-8 sm:py-8">
+      <!-- 角色插圖區 -->
+      <div class="flex flex-col items-center mb-5 sm:mb-6">
+        <div class="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center">
+          <div
+            id="whoosh-bubble"
+            class="hidden absolute -top-3 -right-2 z-20 rounded-2xl bg-[#ffe28a] text-[#2b2548] font-black text-base px-3.5 py-1 shadow-lg border-2 border-white"
+          >
+            咻～～碰！
+          </div>
+          <div
+            id="character-box"
+            class="character-frame character-float w-full h-full rounded-[2rem] p-2.5 flex items-center justify-center overflow-hidden relative"
+          >
+            <img
+              id="hero-img"
+              src=""
+              alt="角色插圖"
+              class="w-full h-full object-contain rounded-[1.4rem]"
+            />
+            <div id="hero-fallback" class="hidden w-full h-full flex items-center justify-center p-1 text-6xl">
+              🚀
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 故事文字區 -->
+      <div id="story-content" class="chapter-enter text-left sm:text-center"></div>
+
+      <p class="mt-6 text-center text-xs text-pink-100/60">
+        ← 左右滑動或使用下方按鈕翻頁 →
+      </p>
+    </section>
+  </main>
+
+  <!-- 底部固定翻頁列（僅閱讀模式顯示） -->
+  <nav id="bottom-nav" class="hidden bottom-nav px-4 pt-3" aria-label="故事翻頁導覽">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <button
+        id="prev-btn"
+        type="button"
+        onclick="prevChapter()"
+        class="min-h-[48px] min-w-[96px] sm:min-w-[116px] rounded-2xl bg-white/12 hover:bg-white/20 disabled:opacity-35 disabled:pointer-events-none border border-white/20 px-4 text-[15px] font-bold text-[#fff9f2] transition flex items-center justify-center gap-1.5 cursor-pointer"
+      >
+        <span>←</span><span>上一頁</span>
+      </button>
+
+      <div class="flex flex-col items-center justify-center gap-1.5 min-w-0">
+        <span id="progress-text" class="text-xs font-bold text-[#ffe28a] tabular-nums">1 / 7</span>
+        <div id="progress-dots" class="flex items-center gap-1.5" aria-hidden="true"></div>
+      </div>
+
+      <button
+        id="next-btn"
+        type="button"
+        onclick="nextChapter()"
+        class="min-h-[48px] min-w-[96px] sm:min-w-[116px] rounded-2xl bg-[#ffe28a] hover:bg-[#ffeaab] disabled:opacity-35 disabled:pointer-events-none text-[#282345] px-4 text-[15px] font-bold shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer"
+      >
+        <span id="next-btn-text">下一頁</span><span>→</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================
+    // 未來新增角色或集數，只要在這裡「複製一組大括號」貼上即可！
+    // =========================================================
+    const storiesData = [
+      {
+        id: 'pout-lip-ep1',
+        character: '幸福厚唇寶',
+        episode: 'EP.1',
+        title: '🚀 幸福厚唇寶的故事',
+        summary: '一場意外的降落，找到了一個幸福的家。',
+        coverImage: '/assets/images/story_center/pout-lip.jpg',
+        comingSoon: false,
+        chapters: [
+          {
+            badge: '封面',
+            isCover: true,
+            title: '🚀 幸福厚唇寶的故事',
+            subtitle: '一場意外的降落，找到了一個幸福的家。',
+            paragraphs: []
+          },
+          {
+            badge: '第 1 幕',
+            title: '宇宙裡的小生命',
+            paragraphs: [
+              '在遙遠的宇宙深處，住著一個特別的小生命，他就是幸福厚唇寶！',
+              '厚唇寶有著圓滾滾的身體、可愛的幸福崴孟頭，以及一雙厚厚的嘴唇。他的身上還裝著一對粉紅色的小火箭推進器，可以帶著他自由穿梭在浩瀚的宇宙之中。'
+            ]
+          },
+          {
+            badge: '第 2 幕',
+            title: '閃閃發光的使命',
+            paragraphs: [
+              '他有一個特別的使命，就是在宇宙中旅行，尋找能夠傳遞幸福的星球，將愛與溫暖帶給不同星球上的生命。'
+            ]
+          },
+          {
+            badge: '第 3 幕',
+            title: '意外的降落',
+            hasCrashEffect: true,
+            sfxText: '咻～～碰！',
+            paragraphs: [
+              '某一天，厚唇寶正啟動身上的粉紅色小火箭推進器，在宇宙中展開旅行。沒想到途中發生了一點小意外，讓他失去了方向。',
+              '咻～～碰！',
+              '就這樣，他意外降落在一顆陌生的星球上。',
+              '這裡就是「崴孟星球」。'
+            ]
+          },
+          {
+            badge: '第 4 幕',
+            title: '溫暖的相遇',
+            paragraphs: [
+              '剛開始，厚唇寶對這個陌生的地方感到有些好奇與不安，直到他遇見了崴崴孟孟。',
+              '在相處的過程中，他感受到了滿滿的愛、陪伴與溫暖，也認識了許多喜歡分享幸福的朋友。'
+            ]
+          },
+          {
+            badge: '第 5 幕',
+            title: '心安的地方',
+            paragraphs: [
+              '漸漸地，厚唇寶發現，自己好像再也不想離開這裡了。',
+              '於是，他決定留在崴孟星球，把這裡當成自己的家。'
+            ]
+          },
+          {
+            badge: '第 6 幕',
+            title: '幸福的家',
+            isEnding: true,
+            paragraphs: [
+              '從此，厚唇寶成為崴孟星球的一份子，繼續用自己的方式傳遞幸福，也陪伴崴崴孟孟創造更多美好的回憶。',
+              '原來，有時候最美好的相遇，往往來自一場意想不到的意外。而幸福，就是在不經意之中，找到了屬於自己的家。 ❤️'
+            ]
+          }
+        ]
+      },
+      // 範例 2：未來第二集或新角色（先把 comingSoon 改成 false 就會變成可點擊的故事）
+      {
+        id: 'pout-lip-ep2',
+        character: '幸福厚唇寶',
+        episode: 'EP.2',
+        title: '敬請期待：下一個冒險',
+        summary: '厚唇寶在崴孟星球的新故事正在準備中...',
+        coverImage: '/assets/images/story_center/pout-lip.jpg',
+        comingSoon: true,
+        chapters: []
+      }
+    ];
+
+    let activeFilter = '全部';
+    let currentStory = null;
+    let currentChapter = 0;
+
+    function initStarfield() {
+      const container = document.getElementById('starfield');
+      for (let i = 0; i < 36; i++) {
+        const star = document.createElement('span');
+        star.className = 'star';
+        const size = Math.random() * 2.4 + 1.2;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.opacity = (Math.random() * 0.35 + 0.15).toFixed(2);
+        container.appendChild(star);
+      }
+    }
+
+    // 渲染角色篩選標籤
+    function renderFilters() {
+      const characters = ['全部', ...new Set(storiesData.map(s => s.character))];
+      const el = document.getElementById('character-filters');
+      el.innerHTML = characters.map(name => {
+        const isActive = name === activeFilter;
+        return `
+          <button
+            type="button"
+            onclick="setFilter('${name}')"
+            class="min-h-[38px] px-4 rounded-full text-sm font-bold transition cursor-pointer ${
+              isActive
+                ? 'bg-[#ffe28a] text-[#282345] shadow-md'
+                : 'bg-white/10 text-[#fff9f2] hover:bg-white/20 border border-white/15'
+            }"
+          >
+            ${name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setFilter(name) {
+      activeFilter = name;
+      renderFilters();
+      renderStoryGrid();
+    }
+
+    // 渲染書架故事卡片
+    function renderStoryGrid() {
+      const grid = document.getElementById('story-grid');
+      const filtered = activeFilter === '全部'
+        ? storiesData
+        : storiesData.filter(s => s.character === activeFilter);
+
+      grid.innerHTML = filtered.map(story => `
+        <article
+          class="glass-card rounded-[1.5rem] p-4 flex flex-col gap-3 transition ${
+            story.comingSoon ? 'opacity-70' : 'hover:scale-[1.015] cursor-pointer'
+          }"
+          ${story.comingSoon ? '' : `onclick="openStory('${story.id}')"`}
+        >
+          <div class="flex items-center gap-3.5">
+            <div class="w-20 h-20 shrink-0 rounded-2xl bg-[#fff8f0] border-2 border-white/90 overflow-hidden flex items-center justify-center">
+              <img
+                src="${story.coverImage}"
+                alt="${story.character}"
+                class="w-full h-full object-contain ${story.comingSoon ? 'grayscale opacity-75' : ''}"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+              />
+              <span class="hidden text-3xl">✨</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#ff9ab0]/25 text-[#ffd1dc]">
+                  ${story.character}
+                </span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#ffe28a]/25 text-[#ffe28a]">
+                  ${story.episode}
+                </span>
+              </div>
+              <h2 class="text-base font-bold text-[#fff9f2] truncate">${story.title}</h2>
+              <p class="text-xs text-[#fff9f2]/75 line-clamp-2 mt-0.5 leading-relaxed">${story.summary}</p>
+            </div>
+          </div>
+
+          <div class="mt-auto pt-1 flex justify-end">
+            ${
+              story.comingSoon
+                ? '<span class="text-xs font-bold text-[#ffe28a]/80 px-3 py-1.5 rounded-full bg-white/10">準備中</span>'
+                : '<span class="btn-warm text-xs font-bold px-4 py-1.5 rounded-full">開始閱讀 →</span>'
+            }
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openStory(storyId) {
+      const story = storiesData.find(s => s.id === storyId);
+      if (!story || story.comingSoon) return;
+
+      currentStory = story;
+      currentChapter = 0;
+
+      // 切換到閱讀器視圖
+      document.getElementById('shelf-view').classList.add('hidden');
+      document.getElementById('reader-view').classList.remove('hidden');
+      document.getElementById('reader-view').classList.add('flex');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      document.getElementById('back-to-shelf-btn').classList.remove('hidden');
+      document.getElementById('chapter-badge').classList.remove('hidden');
+      document.getElementById('reader-progress-wrap').classList.remove('hidden');
+      document.getElementById('header-title').textContent = story.title;
+
+      // 載入角色圖片
+      const heroImg = document.getElementById('hero-img');
+      const fallback = document.getElementById('hero-fallback');
+      heroImg.classList.remove('hidden');
+      fallback.classList.add('hidden');
+      heroImg.src = story.coverImage;
+      heroImg.onerror = () => {
+        heroImg.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      };
+
+      renderChapter();
+    }
+
+    function showShelf() {
+      currentStory = null;
+      document.getElementById('shelf-view').classList.remove('hidden');
+      document.getElementById('reader-view').classList.add('hidden');
+      document.getElementById('reader-view').classList.remove('flex');
+      document.getElementById('bottom-nav').classList.add('hidden');
+      document.getElementById('back-to-shelf-btn').classList.add('hidden');
+      document.getElementById('chapter-badge').classList.add('hidden');
+      document.getElementById('reader-progress-wrap').classList.add('hidden');
+      document.getElementById('header-title').textContent = '📚 崴孟星球故事館';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function spawnParticles(originX, originY, symbols = ['💫', '⭐', '✨', '💥'], amount = 12) {
+      const layer = document.getElementById('particle-layer');
+      for (let i = 0; i < amount; i++) {
+        const p = document.createElement('span');
+        p.className = 'particle';
+        p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        const dx = (Math.random() - 0.5) * 200;
+        const dy = -(Math.random() * 120 + 60);
+        const rot = (Math.random() - 0.5) * 80;
+        const dur = (Math.random() * 0.5 + 0.95).toFixed(2);
+        p.style.left = `${originX}px`;
+        p.style.top = `${originY}px`;
+        p.style.setProperty('--dx', `${dx}px`);
+        p.style.setProperty('--dy', `${dy}px`);
+        p.style.setProperty('--rot', `${rot}deg`);
+        p.style.setProperty('--p-dur', `${dur}s`);
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), parseFloat(dur) * 1000 + 80);
+      }
+    }
+
+    function triggerCrashLanding() {
+      const box = document.getElementById('character-box');
+      const bubble = document.getElementById('whoosh-bubble');
+      const ch = currentStory.chapters[currentChapter];
+      if (!ch || !ch.hasCrashEffect) return;
+
+      bubble.textContent = ch.sfxText || '咻～～碰！';
+      box.classList.remove('crash-landing');
+      void box.offsetWidth;
+      box.classList.add('crash-landing');
+
+      bubble.classList.remove('hidden', 'whoosh-bubble');
+      void bubble.offsetWidth;
+      bubble.classList.add('whoosh-bubble');
+
+      const rect = box.getBoundingClientRect();
+      spawnParticles(rect.left + rect.width / 2, rect.top + rect.height * 0.85, ['💫', '⭐', '✨', '💥'], 12);
+
+      setTimeout(() => box.classList.remove('crash-landing'), 880);
+    }
+
+    function renderProgressDots() {
+      const container = document.getElementById('progress-dots');
+      container.innerHTML = currentStory.chapters.map((_, idx) =>
+        idx === currentChapter
+          ? '<span class="w-4 h-1.5 rounded-full bg-[#ffe28a] transition-all"></span>'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-white/30 transition-all"></span>'
+      ).join('');
+    }
+
+    function renderChapter() {
+      if (!currentStory) return;
+      const chapters = currentStory.chapters;
+      const ch = chapters[currentChapter];
+      const storyEl = document.getElementById('story-content');
+      const whooshBubble = document.getElementById('whoosh-bubble');
+
+      if (!ch.hasCrashEffect) whooshBubble.classList.add('hidden');
+
+      document.getElementById('chapter-badge').textContent = ch.badge;
+      document.getElementById('progress-text').textContent = `${currentChapter + 1} / ${chapters.length}`;
+      document.getElementById('progress-bar').style.width = `${((currentChapter + 1) / chapters.length) * 100}%`;
+
+      document.getElementById('prev-btn').disabled = currentChapter === 0;
+      document.getElementById('next-btn').disabled = currentChapter === chapters.length - 1;
+      document.getElementById('next-btn-text').textContent =
+        currentChapter === 0 ? '開始' : (currentChapter === chapters.length - 1 ? '已讀完' : '下一頁');
+
+      storyEl.classList.remove('chapter-enter');
+      void storyEl.offsetWidth;
+      storyEl.classList.add('chapter-enter');
+
+      if (ch.isCover) {
+        storyEl.innerHTML = `
+          <div class="text-center">
+            <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-[#ffe28a]/20 text-[#ffe28a] mb-2">
+              ${currentStory.character} · ${currentStory.episode}
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black leading-snug text-[#fff9f2]">${ch.title}</h2>
+            <p class="mt-3 text-[17px] sm:text-lg text-[#ffe28a] font-medium leading-[1.8]">${ch.subtitle}</p>
+            <div class="mt-6 flex justify-center">
+              <button type="button" onclick="nextChapter()" class="btn-warm min-h-[48px] rounded-full px-8 py-2.5 text-base font-bold cursor-pointer">
+                📖 開始閱讀
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        const paragraphsHtml = ch.paragraphs.map(p =>
+          ch.sfxText && p === ch.sfxText
+            ? `<p class="text-2xl sm:text-3xl font-black text-[#ffe28a] text-center tracking-wider py-1">${p}</p>`
+            : `<p class="text-[16px] sm:text-[17px] leading-[1.8] text-[#fff9f2]/95 font-normal">${p}</p>`
+        ).join('');
+
+        const crashButtonHtml = ch.hasCrashEffect
+          ? `
+            <div class="mt-5 flex justify-center">
+              <button type="button" onclick="triggerCrashLanding()" class="min-h-[48px] rounded-full bg-[#ffe28a] hover:bg-[#ffeaab] text-[#282345] font-bold px-6 py-2.5 text-[15px] shadow-md transition flex items-center gap-2 cursor-pointer">
+                <span>💫</span><span>點我重現「${ch.sfxText || '咻～～碰！'}」</span>
+              </button>
+            </div>
+          `
+          : '';
+
+        const endingHtml = ch.isEnding
+          ? `
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+              <button type="button" onclick="goToChapter(0)" class="btn-warm min-h-[48px] rounded-full px-6 py-2.5 text-sm sm:text-base font-bold cursor-pointer">
+                🔄 重新閱讀
+              </button>
+              <button type="button" onclick="showShelf()" class="min-h-[48px] rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-[#fff9f2] font-bold px-6 py-2.5 text-sm sm:text-base cursor-pointer">
+                📚 回故事書架
+              </button>
+            </div>
+          `
+          : '';
+
+        storyEl.innerHTML = `
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#ffd1dc] text-center mb-4 leading-snug">${ch.title}</h2>
+            <div class="space-y-3.5 text-left">${paragraphsHtml}</div>
+            ${crashButtonHtml}
+            ${endingHtml}
+          </div>
+        `;
+      }
+
+      renderProgressDots();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToChapter(index) {
+      if (!currentStory || index < 0 || index >= currentStory.chapters.length) return;
+      currentChapter = index;
+      renderChapter();
+      if (currentStory.chapters[index].hasCrashEffect) {
+        setTimeout(triggerCrashLanding, 280);
+      }
+    }
+
+    function nextChapter() {
+      if (currentStory && currentChapter < currentStory.chapters.length - 1) goToChapter(currentChapter + 1);
+    }
+
+    function prevChapter() {
+      if (currentStory && currentChapter > 0) goToChapter(currentChapter - 1);
+    }
+
+    // 手機左右滑動翻頁
+    let touchStartX = 0, touchStartY = 0;
+    const readerView = document.getElementById('reader-view');
+    readerView.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+    readerView.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextChapter();
+        else prevChapter();
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (!currentStory) return;
+      if (e.key === 'ArrowRight') nextChapter();
+      if (e.key === 'ArrowLeft') prevChapter();
+    });
+
+    initStarfield();
+    renderFilters();
+    renderStoryGrid();
+  </script>
+</body>
+</html>
