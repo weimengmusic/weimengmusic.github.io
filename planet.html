@@ -46,7 +46,7 @@
       left: calc(24px + env(safe-area-inset-left, 0px));
       z-index: 10;
       pointer-events: none;
-      max-width: calc(100vw - 160px);
+      max-width: calc(100vw - 240px);
     }
 
     .header-ui h1 {
@@ -103,6 +103,12 @@
       box-shadow: 0 8px 20px rgba(255, 143, 178, 0.4);
     }
 
+    .tool-btn.walk-btn.active {
+      background: linear-gradient(135deg, rgba(72, 202, 228, 0.82), rgba(160, 132, 232, 0.85));
+      border-color: #caf0f8;
+      box-shadow: 0 8px 20px rgba(128, 255, 219, 0.35);
+    }
+
     .bottom-controls {
       position: fixed;
       bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -115,6 +121,115 @@
       justify-content: center;
       width: 95%;
       max-width: 1060px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    body.walk-mode .bottom-controls {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 24px);
+    }
+
+    /* 第一人稱漫步操作 UI */
+    .walk-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 24;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    body.walk-mode .walk-hud {
+      opacity: 1;
+    }
+
+    .walk-hint {
+      position: fixed;
+      top: calc(74px + env(safe-area-inset-top, 0px));
+      left: calc(24px + env(safe-area-inset-left, 0px));
+      background: rgba(24, 15, 50, 0.7);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(144, 224, 239, 0.45);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      color: #e6fbff;
+      line-height: 1.5;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .walk-joystick-zone {
+      position: fixed;
+      left: calc(24px + env(safe-area-inset-left, 0px));
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(24, 15, 50, 0.55) 70%);
+      border: 1.5px solid rgba(255, 224, 235, 0.4);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(255, 175, 204, 0.18);
+    }
+
+    .walk-joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 143, 178, 0.9), rgba(160, 132, 232, 0.9));
+      border: 2px solid #fff3b0;
+      box-shadow: 0 6px 18px rgba(255, 143, 178, 0.55);
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.08s ease-out;
+      pointer-events: none;
+    }
+
+    .walk-actions {
+      position: fixed;
+      right: calc(24px + env(safe-area-inset-right, 0px));
+      bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .walk-action-btn {
+      background: rgba(24, 15, 50, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 230, 240, 0.4);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .walk-action-btn:hover,
+    .walk-action-btn:active {
+      background: linear-gradient(135deg, rgba(255, 143, 178, 0.85), rgba(160, 132, 232, 0.85));
+      transform: translateY(-2px);
+    }
+
+    .walk-action-btn.sprint-active {
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.85), rgba(255, 143, 178, 0.85));
+      border-color: #fff3b0;
+      color: #241447;
     }
 
     .nav-pill {
@@ -206,7 +321,7 @@
       border: 1px solid rgba(255, 220, 235, 0.38);
       border-radius: 26px;
       padding: 26px;
-      z-index: 20;
+      z-index: 26;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 36px rgba(255, 158, 187, 0.18);
       transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.45s ease;
       will-change: transform;
@@ -622,18 +737,18 @@
       .header-ui {
         top: calc(12px + env(safe-area-inset-top, 0px));
         left: calc(14px + env(safe-area-inset-left, 0px));
-        right: 98px;
+        right: 175px;
         max-width: none;
       }
       .header-ui h1 {
-        font-size: 1.05rem;
-        letter-spacing: 0.6px;
+        font-size: 1.02rem;
+        letter-spacing: 0.4px;
         white-space: nowrap;
       }
       .header-ui p {
-        font-size: 0.7rem;
-        line-height: 1.35;
-        margin-top: 3px;
+        font-size: 0.68rem;
+        line-height: 1.3;
+        margin-top: 2px;
       }
       .top-tools {
         top: calc(12px + env(safe-area-inset-top, 0px));
@@ -641,8 +756,33 @@
         gap: 5px;
       }
       .tool-btn {
+        padding: 6px 9px;
+        font-size: 0.72rem;
+      }
+      .walk-hint {
+        top: calc(58px + env(safe-area-inset-top, 0px));
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        font-size: 0.7rem;
         padding: 6px 10px;
-        font-size: 0.73rem;
+      }
+      .walk-joystick-zone {
+        left: calc(18px + env(safe-area-inset-left, 0px));
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+        width: 112px;
+        height: 112px;
+      }
+      .walk-joystick-knob {
+        width: 46px;
+        height: 46px;
+      }
+      .walk-actions {
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        gap: 8px;
+      }
+      .walk-action-btn {
+        padding: 8px 14px;
+        font-size: 0.78rem;
       }
       .toast {
         top: calc(64px + env(safe-area-inset-top, 0px));
@@ -724,11 +864,27 @@
 
   <div class="header-ui">
     <h1>✨ 崴孟星球 Planet WeiMeng</h1>
-    <p>放大細賞建築・點擊發光地標或標籤查看星球設施（雙擊空白處回全景）</p>
+    <p id="header-subtitle">放大細賞建築・點擊發光地標或標籤查看星球設施（雙擊空白處回全景）</p>
   </div>
 
   <div class="top-tools">
+    <button class="tool-btn walk-btn" id="btn-walk-mode" title="降落星球表面，用第一人稱自由漫步">🚶 降落漫步</button>
     <button class="tool-btn active" id="btn-audio" title="切換宇宙音樂盒旋律">🎵 演奏中</button>
+  </div>
+
+  <!-- 第一人稱漫步 HUD -->
+  <div class="walk-hud" id="walk-hud" aria-hidden="true">
+    <div class="walk-hint" id="walk-hint">
+      🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速）<br />
+      👀 <b>拖曳畫面</b> 環顧四周・點擊地標互動
+    </div>
+    <div class="walk-joystick-zone" id="walk-joystick-zone" aria-label="移動搖桿">
+      <div class="walk-joystick-knob" id="walk-joystick-knob"></div>
+    </div>
+    <div class="walk-actions">
+      <button type="button" class="walk-action-btn" id="btn-walk-sprint">🏃 加速</button>
+      <button type="button" class="walk-action-btn" id="btn-exit-walk">🌐 回到全景</button>
+    </div>
   </div>
 
   <div id="toast" class="toast">🍓 發現隱藏草莓蛋糕彩蛋！願你今天也像崴孟一樣幸福～</div>
@@ -1091,7 +1247,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x120929, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.08, 1000);
     camera.position.copy(DEFAULT_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({
@@ -2613,9 +2769,6 @@
         animItems.push({ obj: floatingHeart, type: 'spin-float', baseY: 1.16, speed: 1.7 });
 
       } else if (data.id === 'happiness-market') {
-        // ==========================================
-        // 數位補給站：改為「星光數位藏寶館」（移除傳送門拱橋與旋渦）
-        // ==========================================
         addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowPurple);
 
         const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.08, 34), sharedMats.marble);
@@ -2640,7 +2793,6 @@
         sideFlowerR.position.set(0.34, 0.08, 0.51);
         root.add(lampLeft, lampRight, sideCrystal, sideFlowerL, sideFlowerR);
 
-        // 左側：會員特典水晶展示櫃
         const showcase = new THREE.Group();
         showcase.position.set(-0.27, 0.08, 0.1);
         showcase.rotation.y = 0.25;
@@ -2690,7 +2842,6 @@
         animItems.push({ obj: vipCardGroup, type: 'spin-float', baseY: 0.33, speed: 1.9 });
         animItems.push({ obj: artChip, type: 'y-spin', speed: -2.2 });
 
-        // 右側：星光數位藏寶閣（雙層禮盒展示台＋漂浮特典核心）
         const vaultGroup = new THREE.Group();
         vaultGroup.position.set(0.27, 0.08, 0.04);
         vaultGroup.rotation.y = -0.25;
@@ -2857,10 +3008,9 @@
         animItems.push({ obj: miniBubble2, type: 'spin-float', baseY: 0.91, speed: 2.3 });
         animItems.push({ obj: topCrownRing, type: 'tilt-spin', speed: 1.4 });
         animItems.push({ obj: crownStar, type: 'spin-float', baseY: 1.2, speed: 2.0 });
-      }else if (data.id === 'story-center') {
+      } else if (data.id === 'story-center') {
         addMagicBaseAura(root, 0.88, 0.6, sharedMats.glowCream);
 
-        // 故事館圓形底座與台階
         const libBase1 = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.83, 0.07, 34), sharedMats.marble);
         libBase1.position.y = 0.035;
         const libBase2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 34), sharedMats.softCream);
@@ -2870,7 +3020,6 @@
         libRim.position.y = 0.13;
         root.add(libBase1, libBase2, libRim);
 
-        // 周圍裝飾：星光路燈與花叢
         const libLampL = createStarLampPost(0.32, sharedMats.glowCream);
         libLampL.position.set(-0.52, 0.1, 0.36);
         const libLampR = createStarLampPost(0.32, sharedMats.glowPink);
@@ -2881,14 +3030,12 @@
         libFlowerR.position.set(0.34, 0.1, 0.48);
         root.add(libLampL, libLampR, libFlowerL, libFlowerR);
 
-        // 主建築：溫馨圓頂故事屋
         const hallBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.34, 24), sharedMats.marble);
         hallBody.position.set(0, 0.3, -0.04);
         const hallBelt = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.014, 8, 28), sharedMats.roseGold);
         hallBelt.rotation.x = Math.PI / 2;
         hallBelt.position.set(0, 0.45, -0.04);
 
-        // 暖黃色發光拱門與窗戶
         const libDoor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.04), sharedMats.glowCream);
         libDoor.position.set(0, 0.24, 0.36);
         const libDoorArch = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 16, Math.PI), sharedMats.gold);
@@ -2901,7 +3048,6 @@
           root.add(win);
         });
 
-        // 粉紫水晶圓頂屋頂
         const domeRoof = new THREE.Mesh(
           new THREE.SphereGeometry(0.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
           sharedMats.crystalLavender
@@ -2913,7 +3059,6 @@
 
         root.add(hallBody, hallBelt, libDoor, libDoorArch, domeRoof, domeRim);
 
-        // 屋頂上方：漂浮打開的發光故事書
         const bookGroup = new THREE.Group();
         bookGroup.position.set(0, 1.02, -0.04);
         bookGroup.rotation.x = 0.28;
@@ -2941,7 +3086,6 @@
         bookGroup.add(spine, leftPage, leftCover, rightPage, rightCover, bookStar);
         root.add(bookGroup);
 
-        // 環繞書本的星光小軌道
         const storyHalo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.011, 8, 28), sharedMats.glowPink);
         storyHalo.rotation.x = Math.PI / 2.3;
         storyHalo.position.set(0, 1.04, -0.04);
@@ -2949,7 +3093,7 @@
 
         animItems.push({ obj: bookGroup, type: 'spin-float', baseY: 1.02, speed: 1.25 });
         animItems.push({ obj: bookStar, type: 'y-spin', speed: -2.2 });
-        animItems.push({ obj: storyHalo, type: 'tilt-spin', speed: 1.4 })
+        animItems.push({ obj: storyHalo, type: 'tilt-spin', speed: 1.4 });
       }
 
       root.userData.animItems = animItems;
@@ -3178,9 +3322,6 @@
     clickableObjects.push(cakeHit);
     planetGroup.add(cakeGroup);
 
-    // ==========================================
-    // 隱藏彩蛋：通往地球的星光傳送門（北極附近，無按鈕）
-    // ==========================================
     const earthPortalGroup = new THREE.Group();
     const portalPos = latLonToVector3(80, -120, PLANET_RADIUS * 0.985);
     earthPortalGroup.position.copy(portalPos);
@@ -3574,6 +3715,201 @@
       }
     }
 
+    // ==========================================
+    // 第一人稱星球表面漫步系統 (First-Person Surface Walk)
+    // ==========================================
+    let isWalkMode = false;
+    const WALK_EYE_HEIGHT = 0.42;
+    const WALK_BASE_SPEED = 1.65;
+    const WALK_SPRINT_MULT = 1.85;
+    const walkNormal = new THREE.Vector3(0, 0, 1);
+    const walkForward = new THREE.Vector3(0, 1, 0);
+    const walkRight = new THREE.Vector3(1, 0, 0);
+    let walkPitch = 0.08;
+    let walkBobPhase = 0;
+    let walkIsSprintBtn = false;
+
+    const walkKeys = {
+      w: false, s: false, a: false, d: false,
+      ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+      ShiftLeft: false, ShiftRight: false
+    };
+    const joyVec = { x: 0, y: 0 };
+    let joyPointerId = null;
+    let lookPointerId = null;
+    let lastLookPos = { x: 0, y: 0 };
+
+    const btnWalkMode = document.getElementById('btn-walk-mode');
+    const btnExitWalk = document.getElementById('btn-exit-walk');
+    const btnWalkSprint = document.getElementById('btn-walk-sprint');
+    const walkHud = document.getElementById('walk-hud');
+    const walkHint = document.getElementById('walk-hint');
+    const headerSubtitle = document.getElementById('header-subtitle');
+    const joystickZone = document.getElementById('walk-joystick-zone');
+    const joystickKnob = document.getElementById('walk-joystick-knob');
+
+    function updateWalkHintText() {
+      if (isMobile) {
+        walkHint.innerHTML = '🕹️ <b>左搖桿</b> 移動・<b>滑動畫面</b> 轉頭<br />👆 點擊眼前地標即可互動';
+      } else {
+        walkHint.innerHTML = '🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速）<br />👀 <b>拖曳畫面</b> 環顧四周・點擊地標互動';
+      }
+    }
+    updateWalkHintText();
+
+    function orthogonalizeWalkBasis() {
+      walkNormal.normalize();
+      walkForward.addScaledVector(walkNormal, -walkForward.dot(walkNormal));
+      if (walkForward.lengthSq() < 1e-6) {
+        const ref = Math.abs(walkNormal.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        walkForward.crossVectors(ref, walkNormal);
+      }
+      walkForward.normalize();
+      walkRight.crossVectors(walkForward, walkNormal).normalize();
+    }
+
+    function rotateAroundAxis(vec, axis, angle) {
+      const q = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+      vec.applyQuaternion(q);
+    }
+
+    function enterWalkMode() {
+      if (isWalkMode) return;
+      isWalkMode = true;
+      closeInlinePreview();
+      modal.classList.remove('open');
+      currentFocusedLandmark = null;
+      landmarkObjects.forEach((item) => item.btn.classList.remove('active'));
+
+      // 降落在幸福舞台附近的赤道開闊處，朝向幸福舞台
+      const spawnNormal = latLonToVector3(0, 82, 1).normalize();
+      const stageTarget = latLonToVector3(0, 95, 1).normalize();
+      walkNormal.copy(spawnNormal);
+      walkForward.copy(stageTarget).sub(spawnNormal).normalize();
+      walkPitch = 0.1;
+      walkBobPhase = 0;
+      orthogonalizeWalkBasis();
+
+      controls.enabled = false;
+      controls.autoRotate = false;
+      targetCameraPos = null;
+      targetControlsTarget = null;
+      camera.fov = isMobile ? 62 : 58;
+      camera.updateProjectionMatrix();
+
+      document.body.classList.add('walk-mode');
+      walkHud.setAttribute('aria-hidden', 'false');
+      btnWalkMode.classList.add('active');
+      btnWalkMode.textContent = '🌐 回全景';
+      headerSubtitle.textContent = '第一人稱星球漫步中・親眼探索每一座地標與星空';
+
+      musicBox.playChime([523.25, 659.25, 783.99, 1046.5]);
+      showToast('🚶 已降落崴孟星球表面！自由走動探索地標吧 ✨', 'theme-meteor');
+    }
+
+    function exitWalkMode() {
+      if (!isWalkMode) return;
+      isWalkMode = false;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+      walkIsSprintBtn = false;
+      btnWalkSprint.classList.remove('sprint-active');
+      Object.keys(walkKeys).forEach((k) => { walkKeys[k] = false; });
+
+      camera.fov = 45;
+      camera.up.set(0, 1, 0);
+      camera.updateProjectionMatrix();
+
+      controls.enabled = true;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.55;
+
+      document.body.classList.remove('walk-mode');
+      walkHud.setAttribute('aria-hidden', 'true');
+      btnWalkMode.classList.remove('active');
+      btnWalkMode.textContent = '🚶 降落漫步';
+      headerSubtitle.textContent = '放大細賞建築・點擊發光地標或標籤查看星球設施（雙擊空白處回全景）';
+
+      returnToOverview();
+      showToast('🌐 已升空回到崴孟星球全景巡航～');
+    }
+
+    btnWalkMode.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isWalkMode) exitWalkMode();
+      else enterWalkMode();
+    });
+
+    btnExitWalk.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exitWalkMode();
+    });
+
+    btnWalkSprint.addEventListener('click', (e) => {
+      e.stopPropagation();
+      walkIsSprintBtn = !walkIsSprintBtn;
+      btnWalkSprint.classList.toggle('sprint-active', walkIsSprintBtn);
+    });
+
+    // 鍵盤控制 (WASD / 方向鍵 / Shift)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key in walkKeys) walkKeys[e.key] = true;
+      if (e.code in walkKeys) walkKeys[e.code] = true;
+      const lower = e.key.toLowerCase();
+      if (lower in walkKeys) walkKeys[lower] = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key in walkKeys) walkKeys[e.key] = false;
+      if (e.code in walkKeys) walkKeys[e.code] = false;
+      const lower = e.key.toLowerCase();
+      if (lower in walkKeys) walkKeys[lower] = false;
+    });
+
+    // 虛擬搖桿觸控控制
+    function updateJoystickFromEvent(e) {
+      const rect = joystickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joystickKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = -dy / maxR; // 往上推為前進 (+1)
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      updateJoystickFromEvent(e);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      updateJoystickFromEvent(e);
+    });
+
+    function releaseJoystick(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+    }
+
+    joystickZone.addEventListener('pointerup', releaseJoystick);
+    joystickZone.addEventListener('pointercancel', releaseJoystick);
+
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -3749,7 +4085,6 @@
       }
 
       currentFocusedLandmark = data;
-      controls.autoRotate = false;
       musicBox.playChime([659.25, 880, 1046.5, 1318.5]);
 
       modalTag.textContent = data.tag;
@@ -3791,6 +4126,11 @@
 
       triggerLandmarkBlissFeedback(data, group);
 
+      // 漫步模式下保持第一人稱位置，僅開啟地標介紹卡片
+      if (isWalkMode) return;
+
+      controls.autoRotate = false;
+
       const worldPos = new THREE.Vector3();
       group.getWorldPosition(worldPos);
 
@@ -3818,9 +4158,11 @@
       closeInlinePreview();
       currentFocusedLandmark = null;
       modal.classList.remove('open');
-      targetCameraPos = null;
-      targetControlsTarget = null;
-      controls.autoRotate = true;
+      if (!isWalkMode) {
+        targetCameraPos = null;
+        targetControlsTarget = null;
+        controls.autoRotate = true;
+      }
       landmarkObjects.forEach((item) => item.btn.classList.remove('active'));
     });
 
@@ -3895,9 +4237,11 @@
         } else if (modal.classList.contains('open')) {
           currentFocusedLandmark = null;
           modal.classList.remove('open');
-          targetCameraPos = null;
-          targetControlsTarget = null;
-          controls.autoRotate = true;
+          if (!isWalkMode) {
+            targetCameraPos = null;
+            targetControlsTarget = null;
+            controls.autoRotate = true;
+          }
           landmarkObjects.forEach((item) => item.btn.classList.remove('active'));
         }
       }
@@ -3913,12 +4257,68 @@
 
     window.addEventListener('pointerdown', (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (
+        isWalkMode &&
+        e.pointerId !== joyPointerId &&
+        !e.target.closest('.info-modal') &&
+        !e.target.closest('.embed-drawer') &&
+        !e.target.closest('.top-tools') &&
+        !e.target.closest('.overlay-dialog') &&
+        !e.target.closest('.hotspot-label') &&
+        !e.target.closest('.walk-joystick-zone') &&
+        !e.target.closest('.walk-actions')
+      ) {
+        lookPointerId = e.pointerId;
+        lastLookPos = { x: e.clientX, y: e.clientY };
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isWalkMode && e.pointerId === lookPointerId) {
+        const dx = e.clientX - lastLookPos.x;
+        const dy = e.clientY - lastLookPos.y;
+        lastLookPos = { x: e.clientX, y: e.clientY };
+
+        const sensitivity = isMobile ? 0.0046 : 0.0036;
+        rotateAroundAxis(walkForward, walkNormal, -dx * sensitivity);
+        orthogonalizeWalkBasis();
+        walkPitch = THREE.MathUtils.clamp(walkPitch - dy * sensitivity, -0.78, 1.05);
+        return;
+      }
+
+      if (!isMobile && !isWalkMode) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const landmarkHits = raycaster.intersectObjects(clickableObjects);
+        const meteorHits = raycaster.intersectObjects(meteorHitObjects);
+
+        let nextHover = null;
+        if (landmarkHits.length > 0) {
+          const hitObj = landmarkHits[0].object;
+          nextHover = landmarkObjects.find((item) => item.hitSphere === hitObj) || null;
+        }
+
+        if (hoveredLandmarkObj && hoveredLandmarkObj !== nextHover) {
+          hoveredLandmarkObj.labelEl.classList.remove('hovered');
+        }
+        hoveredLandmarkObj = nextHover;
+        if (hoveredLandmarkObj) {
+          hoveredLandmarkObj.labelEl.classList.add('hovered');
+        }
+
+        document.body.style.cursor = (landmarkHits.length > 0 || meteorHits.length > 0) ? 'pointer' : 'grab';
+      }
     });
 
     let lastEmptyTapTime = 0;
     let lastEmptyTapPos = { x: 0, y: 0 };
 
     window.addEventListener('pointerup', (e) => {
+      if (e.pointerId === lookPointerId) {
+        lookPointerId = null;
+      }
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (dist > 10) return;
       if (
@@ -3927,7 +4327,9 @@
         e.target.closest('.bottom-controls') ||
         e.target.closest('.top-tools') ||
         e.target.closest('.overlay-dialog') ||
-        e.target.closest('.hotspot-label')
+        e.target.closest('.hotspot-label') ||
+        e.target.closest('.walk-joystick-zone') ||
+        e.target.closest('.walk-actions')
       ) return;
 
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -3969,23 +4371,14 @@
           triggerHeartBurst(eggWorldPos, 14);
           spawnBlissHalo(eggWorldPos, 0xf4a7bd);
         } else if (hit.userData.isEarthPortal) {
-          const epWorldPos = new THREE.Vector3();
-          hit.getWorldPosition(epWorldPos);
           earthPortalIsOpen = !earthPortalIsOpen;
-          // if (earthPortalIsOpen) {
-          //   musicBox.playChime([523.25, 659.25, 783.99, 1046.5, 1318.5]);
-          //   showToast('🌍 哇！你發現了通往地球的傳送門～星門已緩緩開啟 ✨', 'theme-meteor');
-          //   triggerHeartBurst(epWorldPos, 16);
-          //   spawnBlissHalo(epWorldPos, 0x80ffdb);
-          // } else {
-          //   musicBox.playChime([1046.5, 783.99, 523.25]);
-          //   showToast('🌌 地球傳送門已輕輕闔上，繼續在崴孟星球探索吧～');
-          // }
         } else if (hit.userData.landmarkData) {
           focusOnLandmark(hit.userData.landmarkData, hit.userData.parentGroup);
         }
         return;
       }
+
+      if (isWalkMode) return;
 
       const now = performance.now();
       const tapGap = now - lastEmptyTapTime;
@@ -4003,39 +4396,14 @@
 
     let hoveredLandmarkObj = null;
 
-    if (!isMobile) {
-      window.addEventListener('pointermove', (e) => {
-        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-        raycaster.setFromCamera(pointer, camera);
-
-        const landmarkHits = raycaster.intersectObjects(clickableObjects);
-        const meteorHits = raycaster.intersectObjects(meteorHitObjects);
-
-        let nextHover = null;
-        if (landmarkHits.length > 0) {
-          const hitObj = landmarkHits[0].object;
-          nextHover = landmarkObjects.find((item) => item.hitSphere === hitObj) || null;
-        }
-
-        if (hoveredLandmarkObj && hoveredLandmarkObj !== nextHover) {
-          hoveredLandmarkObj.labelEl.classList.remove('hovered');
-        }
-        hoveredLandmarkObj = nextHover;
-        if (hoveredLandmarkObj) {
-          hoveredLandmarkObj.labelEl.classList.add('hovered');
-        }
-
-        document.body.style.cursor = (landmarkHits.length > 0 || meteorHits.length > 0) ? 'pointer' : 'grab';
-      });
-    }
-
     const clock = new THREE.Clock();
     const tempWorldPos = new THREE.Vector3();
     const tempNormal = new THREE.Vector3();
     const tempToCam = new THREE.Vector3();
     const tempProjected = new THREE.Vector3();
     const camDir = new THREE.Vector3();
+    const walkMoveVec = new THREE.Vector3();
+    const walkLookTarget = new THREE.Vector3();
 
     function animate() {
       if (isPreviewPaused) {
@@ -4160,15 +4528,6 @@
             const flap = Math.sin(elapsed * 7.5 + item.phase) * 0.35;
             item.obj.userData.wingL.rotation.z = 0.25 + flap;
             item.obj.userData.wingR.rotation.z = -0.25 - flap;
-          } else if (item.type === 'gyro-1') {
-            item.obj.rotation.x = elapsed * item.speed;
-            item.obj.rotation.y = elapsed * 0.7;
-          } else if (item.type === 'gyro-2') {
-            item.obj.rotation.y = elapsed * item.speed;
-            item.obj.rotation.z = elapsed * 0.85;
-          } else if (item.type === 'gyro-3') {
-            item.obj.rotation.x = -elapsed * 0.9;
-            item.obj.rotation.z = elapsed * item.speed;
           }
         }
       }
@@ -4180,8 +4539,8 @@
         if (s.life <= 0) {
           scene.remove(s.group);
           disposeObjectTree(s.group);
-          const hitIdx = meteorHitObjects.indexOf(s.hitZone);
-          if (hitIdx > -1) meteorHitObjects.splice(hitIdx, 1);
+          const idx = meteorHitObjects.indexOf(s.hitZone);
+          if (idx > -1) meteorHitObjects.splice(idx, 1);
           shootingStars.splice(m, 1);
         }
       }
@@ -4189,25 +4548,22 @@
       for (let w = activeWishLanterns.length - 1; w >= 0; w--) {
         const lantern = activeWishLanterns[w];
         lantern.group.position.add(lantern.vel);
-        lantern.group.rotation.y += 0.06;
-        lantern.halo1.rotation.z += 0.05;
-        lantern.halo2.rotation.x -= 0.04;
-        lantern.lightTrail.material.opacity = Math.max(0, lantern.life * 0.55);
-
-        lantern.orbitingSparks.forEach((sp, sIdx) => {
-          const curAng = sp.angle + elapsed * 3.8 + sIdx;
+        lantern.group.rotation.y += 0.04;
+        lantern.halo1.rotation.z += 0.06;
+        lantern.halo2.rotation.x += 0.05;
+        for (let sIdx = 0; sIdx < lantern.orbitingSparks.length; sIdx++) {
+          const sp = lantern.orbitingSparks[sIdx];
+          sp.angle += 0.08;
           sp.mesh.position.set(
-            Math.cos(curAng) * sp.radius,
-            Math.sin(curAng * 1.5) * sp.yAmp,
-            Math.sin(curAng) * sp.radius
+            Math.cos(sp.angle) * sp.radius,
+            Math.sin(sp.angle * 2 + sIdx) * sp.yAmp,
+            Math.sin(sp.angle) * sp.radius
           );
-          sp.mesh.rotation.y += 0.08;
-        });
-
-        lantern.life -= 0.0042;
-        const pulseScale = Math.max(0.15, lantern.life * (1 + Math.sin(elapsed * 12) * 0.08));
-        lantern.group.scale.setScalar(pulseScale);
-
+        }
+        lantern.life -= 0.0022;
+        if (lantern.life < 0.25) {
+          lantern.group.scale.setScalar(Math.max(0.01, lantern.life / 0.25));
+        }
         if (lantern.life <= 0) {
           scene.remove(lantern.group);
           disposeObjectTree(lantern.group);
@@ -4216,111 +4572,184 @@
       }
 
       for (let r = blissRings.length - 1; r >= 0; r--) {
-        const br = blissRings[r];
-        br.life -= 0.017;
-        const progress = 1 - br.life;
-        br.innerMesh.scale.setScalar(1 + progress * 1.25);
-        br.outerMesh.scale.setScalar(1 + progress * 1.65);
-        br.innerMesh.lookAt(camera.position);
-        br.outerMesh.lookAt(camera.position);
-        br.innerMat.opacity = Math.max(0, br.life * 0.42);
-        br.outerMat.opacity = Math.max(0, br.life * 0.25);
-        if (br.life <= 0) {
-          scene.remove(br.innerMesh, br.outerMesh);
-          br.innerMat.dispose();
-          br.outerMat.dispose();
+        const ring = blissRings[r];
+        ring.life -= delta * 1.1;
+        if (ring.life <= 0) {
+          scene.remove(ring.innerMesh, ring.outerMesh);
+          ring.innerMat.dispose();
+          ring.outerMat.dispose();
           blissRings.splice(r, 1);
-        }
-      }
-
-      if (targetControlsTarget) {
-        controls.target.lerp(targetControlsTarget, 0.14);
-        if (controls.target.distanceTo(targetControlsTarget) < 0.02) {
-          controls.target.copy(targetControlsTarget);
-          targetControlsTarget = null;
-        }
-      }
-
-      if (targetCameraPos) {
-        camera.position.lerp(targetCameraPos, 0.14);
-        if (camera.position.distanceTo(targetCameraPos) < 0.05) {
-          camera.position.copy(targetCameraPos);
-          targetCameraPos = null;
-        }
-      }
-
-      controls.update();
-      camera.getWorldPosition(camDir);
-
-      for (let i = 0; i < landmarkObjects.length; i++) {
-        const { group, labelEl } = landmarkObjects[i];
-        group.getWorldPosition(tempWorldPos);
-
-        tempNormal.copy(tempWorldPos).normalize();
-        tempToCam.copy(camDir).sub(tempWorldPos).normalize();
-        const dot = tempNormal.dot(tempToCam);
-
-        if (dot > 0.12) {
-          tempProjected.copy(tempWorldPos).project(camera);
-          const x = (tempProjected.x * 0.5 + 0.5) * window.innerWidth;
-          const y = (-(tempProjected.y * 0.5) + 0.5) * window.innerHeight;
-          labelEl.style.left = `${x}px`;
-          labelEl.style.top = `${y}px`;
-          labelEl.style.opacity = Math.min(1, (dot - 0.12) * 3);
-          labelEl.style.pointerEvents = 'auto';
         } else {
-          labelEl.style.opacity = 0;
-          labelEl.style.pointerEvents = 'none';
+          const progress = 1.0 - ring.life;
+          const easeOut = 1.0 - Math.pow(1.0 - progress, 2.2);
+          ring.innerMesh.scale.setScalar(0.55 + easeOut * 1.9);
+          ring.outerMesh.scale.setScalar(0.45 + easeOut * 2.55);
+          ring.innerMat.opacity = ring.life * 0.42;
+          ring.outerMat.opacity = ring.life * 0.26;
+          ring.innerMesh.lookAt(camera.position);
+          ring.outerMesh.lookAt(camera.position);
         }
       }
 
       for (let i = burstHearts.length - 1; i >= 0; i--) {
-        const h = burstHearts[i];
-        const sway = Math.cos(elapsed * h.swaySpeed + h.swayPhase) * 0.014;
-        h.mesh.position.x += h.vel.x + sway;
-        h.mesh.position.y += h.vel.y;
-        h.mesh.position.z += h.vel.z - sway * 0.6;
-        h.vel.multiplyScalar(0.975);
-        h.vel.y += 0.0004;
-
-        h.mesh.quaternion.copy(camera.quaternion);
-        h.mesh.rotateZ(Math.sin(elapsed * 2.5 + h.swayPhase) * 0.22 * h.rollDir);
-
-        h.life -= 0.013;
-        const softFade = Math.sin(Math.min(1, h.life) * Math.PI * 0.5);
-        h.mesh.material.opacity = Math.max(0, softFade * 0.72);
-        if (h.life <= 0) {
-          releaseBurstHeart(h.mesh);
+        const b = burstHearts[i];
+        b.mesh.position.add(b.vel);
+        b.vel.multiplyScalar(0.95);
+        b.vel.y += 0.00055;
+        b.mesh.position.x += Math.sin(elapsed * b.swaySpeed + b.swayPhase) * 0.0035;
+        b.mesh.position.z += Math.cos(elapsed * b.swaySpeed + b.swayPhase) * 0.0035;
+        b.mesh.quaternion.copy(camera.quaternion);
+        b.mesh.rotateZ(Math.sin(elapsed * 2.2 + b.swayPhase) * 0.28 * b.rollDir);
+        b.life -= delta * 0.72;
+        if (b.life <= 0) {
+          releaseBurstHeart(b.mesh);
           burstHearts.splice(i, 1);
+        } else {
+          const fadeOpacity = b.life > 0.78 ? ((1.0 - b.life) / 0.22) * 0.72 : (b.life / 0.78) * 0.72;
+          b.mesh.material.opacity = fadeOpacity;
+          const growScale = b.life > 0.7 ? (1.0 - (b.life - 0.7) * 0.6) : (0.55 + (b.life / 0.7) * 0.45);
+          b.mesh.scale.setScalar(0.32 * growScale);
         }
+      }
+
+      if (isWalkMode) {
+        let forwardInput = 0;
+        let rightInput = 0;
+        if (walkKeys.w || walkKeys.ArrowUp) forwardInput += 1;
+        if (walkKeys.s || walkKeys.ArrowDown) forwardInput -= 1;
+        if (walkKeys.d || walkKeys.ArrowRight) rightInput += 1;
+        if (walkKeys.a || walkKeys.ArrowLeft) rightInput -= 1;
+
+        forwardInput += joyVec.y;
+        rightInput += joyVec.x;
+
+        const inputLen = Math.hypot(forwardInput, rightInput);
+        if (inputLen > 0.05) {
+          const normScale = inputLen > 1 ? 1 / inputLen : 1;
+          forwardInput *= normScale;
+          rightInput *= normScale;
+
+          const sprinting = walkKeys.ShiftLeft || walkKeys.ShiftRight || walkIsSprintBtn;
+          const speed = WALK_BASE_SPEED * (sprinting ? WALK_SPRINT_MULT : 1);
+          const stepDist = speed * delta;
+          const arcAngle = stepDist / PLANET_RADIUS;
+
+          walkMoveVec
+            .set(0, 0, 0)
+            .addScaledVector(walkForward, forwardInput)
+            .addScaledVector(walkRight, rightInput);
+
+          if (walkMoveVec.lengthSq() > 1e-6) {
+            walkMoveVec.normalize();
+            const rotAxis = new THREE.Vector3().crossVectors(walkNormal, walkMoveVec).normalize();
+            const totalAngle = arcAngle * Math.min(inputLen, 1);
+            rotateAroundAxis(walkNormal, rotAxis, totalAngle);
+            rotateAroundAxis(walkForward, rotAxis, totalAngle);
+            orthogonalizeWalkBasis();
+            walkBobPhase += delta * (sprinting ? 13 : 9);
+          }
+        } else {
+          walkBobPhase *= 0.9;
+        }
+
+        const bobOffset = Math.sin(walkBobPhase) * 0.022;
+        const eyeRadius = PLANET_RADIUS + WALK_EYE_HEIGHT + bobOffset;
+        camera.position.copy(walkNormal).multiplyScalar(eyeRadius);
+        camera.up.copy(walkNormal);
+
+        const lookDir = walkForward
+          .clone()
+          .multiplyScalar(Math.cos(walkPitch))
+          .addScaledVector(walkNormal, Math.sin(walkPitch))
+          .normalize();
+        walkLookTarget.copy(camera.position).add(lookDir);
+        camera.lookAt(walkLookTarget);
+      } else {
+        if (targetCameraPos && targetControlsTarget) {
+          camera.position.lerp(targetCameraPos, 0.085);
+          controls.target.lerp(targetControlsTarget, 0.085);
+          if (
+            camera.position.distanceTo(targetCameraPos) < 0.05 &&
+            controls.target.distanceTo(targetControlsTarget) < 0.02
+          ) {
+            targetCameraPos = null;
+            targetControlsTarget = null;
+          }
+        }
+        controls.update();
       }
 
       renderer.render(scene, camera);
 
-      if (!isPreviewPaused) {
-        animFrameId = requestAnimationFrame(animate);
-      } else {
-        animFrameId = null;
+      const widthHalf = window.innerWidth / 2;
+      const heightHalf = window.innerHeight / 2;
+
+      for (let i = 0; i < landmarkObjects.length; i++) {
+        const item = landmarkObjects[i];
+        item.group.getWorldPosition(tempWorldPos);
+        tempNormal.copy(tempWorldPos).normalize();
+        tempToCam.copy(camera.position).sub(tempWorldPos);
+        const distToCam = tempToCam.length();
+        tempToCam.normalize();
+
+        tempWorldPos.addScaledVector(tempNormal, 1.38);
+        tempProjected.copy(tempWorldPos).project(camera);
+
+        let isVisible = false;
+        if (isWalkMode) {
+          camera.getWorldDirection(camDir);
+          const inFront = tempWorldPos.clone().sub(camera.position).dot(camDir) > 0.2;
+          isVisible =
+            inFront &&
+            distToCam < 6.2 &&
+            tempProjected.z < 1 &&
+            Math.abs(tempProjected.x) < 1.05 &&
+            Math.abs(tempProjected.y) < 1.05;
+        } else {
+          isVisible = tempNormal.dot(tempToCam) > 0.12 && tempProjected.z < 1;
+        }
+
+        if (isVisible) {
+          const x = tempProjected.x * widthHalf + widthHalf;
+          const y = -(tempProjected.y * heightHalf) + heightHalf;
+          item.labelEl.style.left = `${x}px`;
+          item.labelEl.style.top = `${y}px`;
+          item.labelEl.style.opacity = isWalkMode ? '0.95' : '1';
+          item.labelEl.style.pointerEvents = 'auto';
+        } else {
+          item.labelEl.style.opacity = '0';
+          item.labelEl.style.pointerEvents = 'none';
+        }
       }
+
+      animFrameId = requestAnimationFrame(animate);
     }
 
-    animFrameId = requestAnimationFrame(animate);
-
-    window.addEventListener('resize', () => {
-      const prevMobile = isMobile;
-      isMobile = checkIsMobile();
+    function handleResize() {
+      const nextIsMobile = checkIsMobile();
+      isMobile = nextIsMobile;
       DEFAULT_CAM_POS = getDefaultCamPos(isMobile);
+      updateWalkHintText();
 
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight, false);
-      const activeRatio = isPreviewPaused ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
-      renderer.setPixelRatio(activeRatio);
 
-      if (prevMobile !== isMobile && !modal.classList.contains('open')) {
-        targetCameraPos = DEFAULT_CAM_POS.clone();
+      if (isPreviewPaused) {
+        renderer.setPixelRatio(1);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        return;
       }
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(handleResize, 120);
     });
+
+    animFrameId = requestAnimationFrame(animate);
   </script>
 </body>
 </html>
