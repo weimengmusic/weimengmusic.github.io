@@ -146,7 +146,7 @@
 
     .walk-hint {
       position: fixed;
-      top: calc(74px + env(safe-area-inset-top, 0px));
+      top: calc(96px + env(safe-area-inset-top, 0px));
       left: calc(24px + env(safe-area-inset-left, 0px));
       background: rgba(24, 15, 50, 0.7);
       backdrop-filter: blur(10px);
@@ -736,33 +736,41 @@
     @media (max-width: 640px) {
       .header-ui {
         top: calc(12px + env(safe-area-inset-top, 0px));
-        left: calc(14px + env(safe-area-inset-left, 0px));
-        right: 175px;
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        right: calc(158px + env(safe-area-inset-right, 0px));
         max-width: none;
       }
       .header-ui h1 {
-        font-size: 1.02rem;
-        letter-spacing: 0.4px;
-        white-space: nowrap;
+        font-size: 0.94rem;
+        letter-spacing: 0.2px;
+        line-height: 1.25;
+        white-space: normal;
       }
       .header-ui p {
-        font-size: 0.68rem;
-        line-height: 1.3;
-        margin-top: 2px;
+        font-size: 0.66rem;
+        line-height: 1.32;
+        margin-top: 3px;
+        max-width: 100%;
       }
       .top-tools {
         top: calc(12px + env(safe-area-inset-top, 0px));
-        right: calc(12px + env(safe-area-inset-right, 0px));
-        gap: 5px;
+        right: calc(10px + env(safe-area-inset-right, 0px));
+        gap: 4px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 146px;
       }
       .tool-btn {
-        padding: 6px 9px;
-        font-size: 0.72rem;
+        padding: 5px 8px;
+        font-size: 0.68rem;
+        gap: 3px;
       }
       .walk-hint {
-        top: calc(58px + env(safe-area-inset-top, 0px));
+        top: calc(84px + env(safe-area-inset-top, 0px));
         left: calc(12px + env(safe-area-inset-left, 0px));
-        font-size: 0.7rem;
+        right: auto;
+        max-width: calc(100vw - 24px);
+        font-size: 0.68rem;
         padding: 6px 10px;
       }
       .walk-joystick-zone {
@@ -875,13 +883,14 @@
   <!-- 第一人稱漫步 HUD -->
   <div class="walk-hud" id="walk-hud" aria-hidden="true">
     <div class="walk-hint" id="walk-hint">
-      🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速）<br />
+      🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速・<b>空白鍵</b> 跳躍）<br />
       👀 <b>拖曳畫面</b> 環顧四周・點擊地標互動
     </div>
     <div class="walk-joystick-zone" id="walk-joystick-zone" aria-label="移動搖桿">
       <div class="walk-joystick-knob" id="walk-joystick-knob"></div>
     </div>
     <div class="walk-actions">
+      <button type="button" class="walk-action-btn" id="btn-walk-jump">🦘 跳躍</button>
       <button type="button" class="walk-action-btn" id="btn-walk-sprint">🏃 加速</button>
       <button type="button" class="walk-action-btn" id="btn-exit-walk">🌐 回到全景</button>
     </div>
@@ -3728,6 +3737,10 @@
     let walkPitch = 0.08;
     let walkBobPhase = 0;
     let walkIsSprintBtn = false;
+    let walkJumpHeight = 0;
+    let walkJumpVel = 0;
+    const WALK_JUMP_STRENGTH = 2.85;
+    const WALK_GRAVITY = 6.2;
 
     const walkKeys = {
       w: false, s: false, a: false, d: false,
@@ -3741,6 +3754,7 @@
 
     const btnWalkMode = document.getElementById('btn-walk-mode');
     const btnExitWalk = document.getElementById('btn-exit-walk');
+    const btnWalkJump = document.getElementById('btn-walk-jump');
     const btnWalkSprint = document.getElementById('btn-walk-sprint');
     const walkHud = document.getElementById('walk-hud');
     const walkHint = document.getElementById('walk-hint');
@@ -3750,9 +3764,9 @@
 
     function updateWalkHintText() {
       if (isMobile) {
-        walkHint.innerHTML = '🕹️ <b>左搖桿</b> 移動・<b>滑動畫面</b> 轉頭<br />👆 點擊眼前地標即可互動';
+        walkHint.innerHTML = '🕹️ <b>左搖桿</b> 移動・<b>滑動畫面</b> 轉頭<br />🦘 點右下<b>跳躍</b>・點擊地標互動';
       } else {
-        walkHint.innerHTML = '🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速）<br />👀 <b>拖曳畫面</b> 環顧四周・點擊地標互動';
+        walkHint.innerHTML = '🎮 <b>WASD / 方向鍵</b> 移動（<b>Shift</b> 加速・<b>空白鍵</b> 跳躍）<br />👀 <b>拖曳畫面</b> 環顧四周・點擊地標互動';
       }
     }
     updateWalkHintText();
@@ -3788,6 +3802,8 @@
       walkForward.copy(stageTarget).sub(spawnNormal).normalize();
       walkPitch = 0.1;
       walkBobPhase = 0;
+      walkJumpHeight = 0;
+      walkJumpVel = 0;
       orthogonalizeWalkBasis();
 
       controls.enabled = false;
@@ -3846,15 +3862,33 @@
       exitWalkMode();
     });
 
+    function triggerWalkJump() {
+      if (!isWalkMode) return;
+      if (walkJumpHeight <= 0.01) {
+        walkJumpVel = WALK_JUMP_STRENGTH;
+        musicBox.playChime([587.33, 880]);
+      }
+    }
+
+    btnWalkJump.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerWalkJump();
+    });
+
     btnWalkSprint.addEventListener('click', (e) => {
       e.stopPropagation();
       walkIsSprintBtn = !walkIsSprintBtn;
       btnWalkSprint.classList.toggle('sprint-active', walkIsSprintBtn);
     });
 
-    // 鍵盤控制 (WASD / 方向鍵 / Shift)
+    // 鍵盤控制 (WASD / 方向鍵 / Shift / 空白鍵跳躍)
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.code === 'Space' && isWalkMode) {
+        e.preventDefault();
+        triggerWalkJump();
+        return;
+      }
       if (e.key in walkKeys) walkKeys[e.key] = true;
       if (e.code in walkKeys) walkKeys[e.code] = true;
       const lower = e.key.toLowerCase();
@@ -4526,152 +4560,157 @@
           } else if (item.type === 'letter-fly') {
             item.obj.position.y = item.baseY + Math.sin(elapsed * item.speed + item.phase) * 0.04;
             const flap = Math.sin(elapsed * 7.5 + item.phase) * 0.35;
-            item.obj.userData.wingL.rotation.z = 0.25 + flap;
-            item.obj.userData.wingR.rotation.z = -0.25 - flap;
+            item.obj.userData.wingL.rotation.z = flap;
+            item.obj.userData.wingR.rotation.z = -flap;
           }
         }
       }
 
-      for (let m = shootingStars.length - 1; m >= 0; m--) {
-        const s = shootingStars[m];
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
         s.group.position.add(s.vel);
-        s.life -= 0.0065;
+        s.life -= delta * 0.16;
         if (s.life <= 0) {
+          const hIdx = meteorHitObjects.indexOf(s.hitZone);
+          if (hIdx > -1) meteorHitObjects.splice(hIdx, 1);
           scene.remove(s.group);
           disposeObjectTree(s.group);
-          const idx = meteorHitObjects.indexOf(s.hitZone);
-          if (idx > -1) meteorHitObjects.splice(idx, 1);
-          shootingStars.splice(m, 1);
+          shootingStars.splice(i, 1);
         }
       }
 
-      for (let w = activeWishLanterns.length - 1; w >= 0; w--) {
-        const lantern = activeWishLanterns[w];
-        lantern.group.position.add(lantern.vel);
-        lantern.group.rotation.y += 0.04;
-        lantern.halo1.rotation.z += 0.06;
-        lantern.halo2.rotation.x += 0.05;
-        for (let sIdx = 0; sIdx < lantern.orbitingSparks.length; sIdx++) {
-          const sp = lantern.orbitingSparks[sIdx];
-          sp.angle += 0.08;
+      for (let i = activeWishLanterns.length - 1; i >= 0; i--) {
+        const w = activeWishLanterns[i];
+        w.group.position.add(w.vel);
+        w.group.rotation.y += delta * 1.4;
+        w.halo1.rotation.z += delta * 2.2;
+        w.halo2.rotation.x += delta * 1.8;
+        w.lightTrail.scale.y = 0.85 + Math.sin(elapsed * 8 + i) * 0.2;
+        for (let k = 0; k < w.orbitingSparks.length; k++) {
+          const sp = w.orbitingSparks[k];
+          sp.angle += delta * 2.6;
           sp.mesh.position.set(
             Math.cos(sp.angle) * sp.radius,
-            Math.sin(sp.angle * 2 + sIdx) * sp.yAmp,
+            Math.sin(sp.angle * 2) * sp.yAmp,
             Math.sin(sp.angle) * sp.radius
           );
         }
-        lantern.life -= 0.0022;
-        if (lantern.life < 0.25) {
-          lantern.group.scale.setScalar(Math.max(0.01, lantern.life / 0.25));
+        w.life -= delta * 0.085;
+        if (w.life <= 0.25) {
+          w.group.scale.setScalar(Math.max(0.01, w.life * 4));
         }
-        if (lantern.life <= 0) {
-          scene.remove(lantern.group);
-          disposeObjectTree(lantern.group);
-          activeWishLanterns.splice(w, 1);
+        if (w.life <= 0) {
+          scene.remove(w.group);
+          disposeObjectTree(w.group);
+          activeWishLanterns.splice(i, 1);
         }
       }
 
-      for (let r = blissRings.length - 1; r >= 0; r--) {
-        const ring = blissRings[r];
-        ring.life -= delta * 1.1;
-        if (ring.life <= 0) {
-          scene.remove(ring.innerMesh, ring.outerMesh);
-          ring.innerMat.dispose();
-          ring.outerMat.dispose();
-          blissRings.splice(r, 1);
+      for (let i = blissRings.length - 1; i >= 0; i--) {
+        const br = blissRings[i];
+        br.life -= delta * 0.88;
+        if (br.life <= 0) {
+          scene.remove(br.innerMesh, br.outerMesh);
+          br.innerMat.dispose();
+          br.outerMat.dispose();
+          blissRings.splice(i, 1);
         } else {
-          const progress = 1.0 - ring.life;
-          const easeOut = 1.0 - Math.pow(1.0 - progress, 2.2);
-          ring.innerMesh.scale.setScalar(0.55 + easeOut * 1.9);
-          ring.outerMesh.scale.setScalar(0.45 + easeOut * 2.55);
-          ring.innerMat.opacity = ring.life * 0.42;
-          ring.outerMat.opacity = ring.life * 0.26;
-          ring.innerMesh.lookAt(camera.position);
-          ring.outerMesh.lookAt(camera.position);
+          const t = 1 - br.life;
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          const innerScale = 0.92 + easeOut * 1.35;
+          const outerScale = 0.86 + easeOut * 1.8;
+
+          br.innerMesh.scale.setScalar(innerScale);
+          br.outerMesh.scale.setScalar(outerScale);
+          br.innerMesh.lookAt(camera.position);
+          br.outerMesh.lookAt(camera.position);
+
+          const fade = Math.pow(br.life, 1.5);
+          br.innerMat.opacity = 0.42 * fade;
+          br.outerMat.opacity = 0.26 * fade;
         }
       }
 
       for (let i = burstHearts.length - 1; i >= 0; i--) {
-        const b = burstHearts[i];
-        b.mesh.position.add(b.vel);
-        b.vel.multiplyScalar(0.95);
-        b.vel.y += 0.00055;
-        b.mesh.position.x += Math.sin(elapsed * b.swaySpeed + b.swayPhase) * 0.0035;
-        b.mesh.position.z += Math.cos(elapsed * b.swaySpeed + b.swayPhase) * 0.0035;
-        b.mesh.quaternion.copy(camera.quaternion);
-        b.mesh.rotateZ(Math.sin(elapsed * 2.2 + b.swayPhase) * 0.28 * b.rollDir);
-        b.life -= delta * 0.72;
-        if (b.life <= 0) {
-          releaseBurstHeart(b.mesh);
+        const bh = burstHearts[i];
+        bh.mesh.position.add(bh.vel);
+        bh.mesh.position.x += Math.sin(elapsed * bh.swaySpeed + bh.swayPhase) * 0.0028;
+        bh.mesh.position.z += Math.cos(elapsed * bh.swaySpeed * 0.85 + bh.swayPhase) * 0.0022;
+        bh.vel.multiplyScalar(0.972);
+        bh.vel.y = bh.vel.y * 0.96 + 0.00045;
+        bh.life -= delta * 0.56;
+        if (bh.life <= 0) {
+          releaseBurstHeart(bh.mesh);
           burstHearts.splice(i, 1);
         } else {
-          const fadeOpacity = b.life > 0.78 ? ((1.0 - b.life) / 0.22) * 0.72 : (b.life / 0.78) * 0.72;
-          b.mesh.material.opacity = fadeOpacity;
-          const growScale = b.life > 0.7 ? (1.0 - (b.life - 0.7) * 0.6) : (0.55 + (b.life / 0.7) * 0.45);
-          b.mesh.scale.setScalar(0.32 * growScale);
+          const fade = Math.pow(bh.life, 1.25);
+          bh.mesh.material.opacity = 0.72 * fade;
+          const scalePulse = (0.28 + bh.life * 0.2) * (0.94 + Math.sin(elapsed * 4.5 + bh.swayPhase) * 0.06);
+          bh.mesh.scale.setScalar(scalePulse);
+          bh.mesh.quaternion.copy(camera.quaternion);
+          bh.mesh.rotateZ(Math.sin(elapsed * 2.2 + bh.swayPhase) * 0.14 * bh.rollDir);
         }
       }
 
       if (isWalkMode) {
-        let forwardInput = 0;
-        let rightInput = 0;
-        if (walkKeys.w || walkKeys.ArrowUp) forwardInput += 1;
-        if (walkKeys.s || walkKeys.ArrowDown) forwardInput -= 1;
-        if (walkKeys.d || walkKeys.ArrowRight) rightInput += 1;
-        if (walkKeys.a || walkKeys.ArrowLeft) rightInput -= 1;
+        let moveForwardInput = joyVec.y;
+        let moveRightInput = joyVec.x;
+        if (walkKeys.w || walkKeys.ArrowUp) moveForwardInput += 1;
+        if (walkKeys.s || walkKeys.ArrowDown) moveForwardInput -= 1;
+        if (walkKeys.d || walkKeys.ArrowRight) moveRightInput += 1;
+        if (walkKeys.a || walkKeys.ArrowLeft) moveRightInput -= 1;
 
-        forwardInput += joyVec.y;
-        rightInput += joyVec.x;
-
-        const inputLen = Math.hypot(forwardInput, rightInput);
+        const inputLen = Math.hypot(moveForwardInput, moveRightInput);
         if (inputLen > 0.05) {
-          const normScale = inputLen > 1 ? 1 / inputLen : 1;
-          forwardInput *= normScale;
-          rightInput *= normScale;
+          const normLen = Math.max(1, inputLen);
+          moveForwardInput /= normLen;
+          moveRightInput /= normLen;
 
-          const sprinting = walkKeys.ShiftLeft || walkKeys.ShiftRight || walkIsSprintBtn;
-          const speed = WALK_BASE_SPEED * (sprinting ? WALK_SPRINT_MULT : 1);
-          const stepDist = speed * delta;
-          const arcAngle = stepDist / PLANET_RADIUS;
+          const isSprinting = walkIsSprintBtn || walkKeys.ShiftLeft || walkKeys.ShiftRight;
+          const speed = WALK_BASE_SPEED * (isSprinting ? WALK_SPRINT_MULT : 1.0);
+          const arcAngle = (speed * delta) / PLANET_RADIUS;
 
           walkMoveVec
             .set(0, 0, 0)
-            .addScaledVector(walkForward, forwardInput)
-            .addScaledVector(walkRight, rightInput);
+            .addScaledVector(walkForward, moveForwardInput)
+            .addScaledVector(walkRight, moveRightInput)
+            .normalize();
 
-          if (walkMoveVec.lengthSq() > 1e-6) {
-            walkMoveVec.normalize();
-            const rotAxis = new THREE.Vector3().crossVectors(walkNormal, walkMoveVec).normalize();
-            const totalAngle = arcAngle * Math.min(inputLen, 1);
-            rotateAroundAxis(walkNormal, rotAxis, totalAngle);
-            rotateAroundAxis(walkForward, rotAxis, totalAngle);
-            orthogonalizeWalkBasis();
-            walkBobPhase += delta * (sprinting ? 13 : 9);
-          }
-        } else {
-          walkBobPhase *= 0.9;
+          // 沿星球表面大圓方向前進（平行傳輸基底向量，北極南極也不會萬向鎖）
+          const moveAxis = new THREE.Vector3().crossVectors(walkNormal, walkMoveVec).normalize();
+          rotateAroundAxis(walkNormal, moveAxis, arcAngle);
+          rotateAroundAxis(walkForward, moveAxis, arcAngle);
+          orthogonalizeWalkBasis();
+
+          walkBobPhase += delta * (isSprinting ? 13 : 9.2);
         }
 
-        const bobOffset = Math.sin(walkBobPhase) * 0.022;
-        const eyeRadius = PLANET_RADIUS + WALK_EYE_HEIGHT + bobOffset;
+        if (walkJumpHeight > 0 || walkJumpVel > 0) {
+          walkJumpHeight += walkJumpVel * delta;
+          walkJumpVel -= WALK_GRAVITY * delta;
+          if (walkJumpHeight <= 0) {
+            walkJumpHeight = 0;
+            walkJumpVel = 0;
+          }
+        }
+        const bobOffset = walkJumpHeight > 0 ? 0 : Math.sin(walkBobPhase) * 0.022;
+        const eyeRadius = PLANET_RADIUS + WALK_EYE_HEIGHT + bobOffset + walkJumpHeight;
         camera.position.copy(walkNormal).multiplyScalar(eyeRadius);
         camera.up.copy(walkNormal);
 
-        const lookDir = walkForward
-          .clone()
-          .multiplyScalar(Math.cos(walkPitch))
-          .addScaledVector(walkNormal, Math.sin(walkPitch))
-          .normalize();
-        walkLookTarget.copy(camera.position).add(lookDir);
+        // 計算視線方向（包含抬頭／低頭 pitch）
+        walkLookTarget
+          .copy(camera.position)
+          .addScaledVector(walkForward, Math.cos(walkPitch) * 3.0)
+          .addScaledVector(walkNormal, Math.sin(walkPitch) * 3.0);
         camera.lookAt(walkLookTarget);
       } else {
         if (targetCameraPos && targetControlsTarget) {
-          camera.position.lerp(targetCameraPos, 0.085);
-          controls.target.lerp(targetControlsTarget, 0.085);
-          if (
-            camera.position.distanceTo(targetCameraPos) < 0.05 &&
-            controls.target.distanceTo(targetControlsTarget) < 0.02
-          ) {
+          const lerpAlpha = 1 - Math.exp(-delta * 6.0);
+          camera.position.lerp(targetCameraPos, lerpAlpha);
+          controls.target.lerp(targetControlsTarget, lerpAlpha);
+
+          if (camera.position.distanceTo(targetCameraPos) < 0.06 && controls.target.distanceTo(targetControlsTarget) < 0.04) {
             targetCameraPos = null;
             targetControlsTarget = null;
           }
@@ -4679,74 +4718,78 @@
         controls.update();
       }
 
-      renderer.render(scene, camera);
-
-      const widthHalf = window.innerWidth / 2;
-      const heightHalf = window.innerHeight / 2;
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+      const camPos = camera.position;
+      camera.getWorldDirection(camDir);
 
       for (let i = 0; i < landmarkObjects.length; i++) {
-        const item = landmarkObjects[i];
-        item.group.getWorldPosition(tempWorldPos);
+        const lm = landmarkObjects[i];
+        lm.group.getWorldPosition(tempWorldPos);
         tempNormal.copy(tempWorldPos).normalize();
-        tempToCam.copy(camera.position).sub(tempWorldPos);
-        const distToCam = tempToCam.length();
-        tempToCam.normalize();
+        const labelWorldPos = tempWorldPos.clone().addScaledVector(tempNormal, 1.38);
 
-        tempWorldPos.addScaledVector(tempNormal, 1.38);
-        tempProjected.copy(tempWorldPos).project(camera);
-
-        let isVisible = false;
         if (isWalkMode) {
-          camera.getWorldDirection(camDir);
-          const inFront = tempWorldPos.clone().sub(camera.position).dot(camDir) > 0.2;
-          isVisible =
-            inFront &&
-            distToCam < 6.2 &&
-            tempProjected.z < 1 &&
-            Math.abs(tempProjected.x) < 1.05 &&
-            Math.abs(tempProjected.y) < 1.05;
-        } else {
-          isVisible = tempNormal.dot(tempToCam) > 0.12 && tempProjected.z < 1;
-        }
+          const distToCam = labelWorldPos.distanceTo(camPos);
+          tempToCam.subVectors(labelWorldPos, camPos).normalize();
+          const inFront = tempToCam.dot(camDir) > 0.2;
+          tempProjected.copy(labelWorldPos).project(camera);
 
-        if (isVisible) {
-          const x = tempProjected.x * widthHalf + widthHalf;
-          const y = -(tempProjected.y * heightHalf) + heightHalf;
-          item.labelEl.style.left = `${x}px`;
-          item.labelEl.style.top = `${y}px`;
-          item.labelEl.style.opacity = isWalkMode ? '0.95' : '1';
-          item.labelEl.style.pointerEvents = 'auto';
+          if (inFront && distToCam < 6.4 && tempProjected.z >= -1 && tempProjected.z <= 1) {
+            const sx = (tempProjected.x * halfW) + halfW;
+            const sy = -(tempProjected.y * halfH) + halfH;
+            lm.labelEl.style.left = `${sx}px`;
+            lm.labelEl.style.top = `${sy}px`;
+            lm.labelEl.style.opacity = '1';
+            lm.labelEl.style.pointerEvents = 'auto';
+          } else {
+            lm.labelEl.style.opacity = '0';
+            lm.labelEl.style.pointerEvents = 'none';
+          }
         } else {
-          item.labelEl.style.opacity = '0';
-          item.labelEl.style.pointerEvents = 'none';
+          tempToCam.subVectors(camPos, tempWorldPos).normalize();
+          const isFacingCamera = tempNormal.dot(tempToCam) > 0.28;
+          tempProjected.copy(labelWorldPos).project(camera);
+
+          if (isFacingCamera && tempProjected.z >= -1 && tempProjected.z <= 1) {
+            const sx = (tempProjected.x * halfW) + halfW;
+            const sy = -(tempProjected.y * halfH) + halfH;
+            lm.labelEl.style.left = `${sx}px`;
+            lm.labelEl.style.top = `${sy}px`;
+            lm.labelEl.style.opacity = '1';
+            lm.labelEl.style.pointerEvents = 'auto';
+          } else {
+            lm.labelEl.style.opacity = '0';
+            lm.labelEl.style.pointerEvents = 'none';
+          }
         }
       }
 
+      renderer.render(scene, camera);
       animFrameId = requestAnimationFrame(animate);
     }
 
-    function handleResize() {
+    window.addEventListener('resize', () => {
       const nextIsMobile = checkIsMobile();
+      const modeChanged = nextIsMobile !== isMobile;
       isMobile = nextIsMobile;
       DEFAULT_CAM_POS = getDefaultCamPos(isMobile);
-      updateWalkHintText();
 
       camera.aspect = window.innerWidth / window.innerHeight;
+      if (isWalkMode) {
+        camera.fov = isMobile ? 62 : 58;
+        updateWalkHintText();
+      }
       camera.updateProjectionMatrix();
 
-      if (isPreviewPaused) {
-        renderer.setPixelRatio(1);
-        renderer.setSize(window.innerWidth, window.innerHeight, false);
-        return;
+      if (!isPreviewPaused) {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
       }
-
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
-    }
 
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', () => {
-      setTimeout(handleResize, 120);
+      if (modeChanged && !currentFocusedLandmark && !isWalkMode) {
+        returnToOverview();
+      }
     });
 
     animFrameId = requestAnimationFrame(animate);
