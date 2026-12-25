@@ -715,7 +715,7 @@
       opacity: 0;
       pointer-events: none;
       z-index: 35;
-      transition: transform 0.3s ease, opacity 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 20px rgba(255, 175, 204, 0.35);
       text-align: center;
       max-width: 90vw;
@@ -888,29 +888,42 @@
         top: calc(86px + env(safe-area-inset-top, 0px));
       }
       .toast {
-        top: calc(88px + env(safe-area-inset-top, 0px));
+        top: 50%;
+        left: 50%;
+        bottom: auto;
+        transform: translate3d(-50%, -42%, 0) scale(0.95);
+        max-width: calc(100vw - 32px);
+        padding: 12px 22px;
+        line-height: 1.5;
       }
+      .toast.show {
+        opacity: 1;
+        transform: translate3d(-50%, -50%, 0) scale(1);
+      }
+
       .info-modal {
         left: 50%;
         right: auto;
-        top: auto;
-        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-        width: calc(100vw - 20px);
-        max-height: min(46dvh, 360px);
-        transform: translate3d(-50%, 110%, 0);
+        top: 50%;
+        bottom: auto;
+        width: calc(100vw - 24px);
+        max-width: 380px;
+        max-height: min(72dvh, 460px);
+        transform: translate3d(-50%, -44%, 0) scale(0.95);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        padding: 16px 18px 18px;
+        padding: 18px 20px 20px;
         border-radius: 22px;
-        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.22s ease;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.22s ease;
       }
       .info-modal.open {
-        transform: translate3d(-50%, 0, 0);
+        transform: translate3d(-50%, -50%, 0) scale(1);
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
       }
+
       .info-modal h2 {
         font-size: 1.12rem;
         margin-bottom: 6px;
@@ -3861,7 +3874,7 @@
       void toast.offsetWidth;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 4200);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
     }
 
     function showRandomFortune() {
